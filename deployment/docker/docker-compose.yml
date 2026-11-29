@@ -63,9 +63,11 @@ services:
     image: caddy:2-alpine
     container_name: habit_reward_caddy
     restart: unless-stopped
+    # Start-order hint only. Do not wait for web to be healthy: a slow
+    # healthcheck would leave this shared Caddy (every *.habitreward.org
+    # site) created but not started.
     depends_on:
-      web:
-        condition: service_healthy
+      - web
 
     # Enable host.docker.internal to access host machine
     extra_hosts:

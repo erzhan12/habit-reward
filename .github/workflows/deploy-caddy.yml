@@ -5,6 +5,16 @@ on:
     branches:
       - main
       - simple-caddy-deploy  # Also deploy from feature branch for testing
+    # Do not redeploy for unrelated .github changes. paths-ignore cannot
+    # re-include a file with a ! negation, so this is an explicit list
+    # rather than '.github/**' (which would also skip this workflow file
+    # and prevent a deploy when the deploy path itself changes).
+    paths-ignore:
+      - '.github/workflows/claude.yml'
+      - '.github/workflows/claude-code-review.yml'
+      - '.github/workflows/secret-scan.yml'
+      - '.github/workflows/check-pattern-sync.yml'
+      - '.github/dependabot.yml'
   workflow_dispatch:
 
 # One deploy at a time: parallel runs race on the server (docker pull layer
@@ -209,11 +219,21 @@ jobs:
             set -euo pipefail
             cd ${{ secrets.DEPLOY_PATH }}
 
+            echo "Acquiring shared host deploy lock /tmp/habitreward-deploy.lock (wait up to 900s)..."
+            exec 9>/tmp/habitreward-deploy.lock
+            flock -w 900 9 || { echo "ERROR: could not acquire /tmp/habitreward-deploy.lock within 900s"; exit 1; }
+
             # Private docker config per run: other repos (e.g. lexi) deploy to this
             # host as the same user and `docker login ghcr.io` with their own
             # repo-scoped GITHUB_TOKEN, which would overwrite a shared
             # ~/.docker/config.json and make our pull fail with "denied".
             export DOCKER_CONFIG=$(mktemp -d)
+            on_err() {
+              echo "Deploy failed. Diagnostic (container list and web logs only; no inspect/env):"
+              docker ps -a || true
+              docker logs --tail 200 habit_reward_web || true
+            }
+            trap on_err ERR
             trap 'rm -rf "$DOCKER_CONFIG"' EXIT
             # Keep user-installed CLI plugins (e.g. compose) resolvable.
             if [ -d "$HOME/.docker/cli-plugins" ]; then
@@ -255,18 +275,23 @@ jobs:
               *) echo "ERROR: docker-compose lacks 'up --pull' (Compose v2+ required)"; exit 1 ;;
             esac
 
-            # No `down`: Caddy fronts every *.habitreward.org site, and `down`
-            # took it offline for ~85s on each deploy (30s stop timeout + wait
-            # for web healthy). `up` recreates only containers whose image or
-            # config changed (normally just web), so Caddy keeps serving.
+            # Recreate only web. Never recreate Caddy on a normal deploy —
+            # it fronts every *.habitreward.org site on this droplet.
             # --pull never: the image was pulled above; compose's
             # `pull_policy: always` would otherwise pull again here.
-            docker-compose --env-file .env -f docker/docker-compose.yml up -d --pull never --remove-orphans
+            docker-compose --env-file .env -f docker/docker-compose.yml up -d --no-deps --pull never web
+
+            # First install / recovery: start Caddy only if it is missing or
+            # not running. A running Caddy is left untouched.
+            if ! docker inspect -f '{{.State.Running}}' habit_reward_caddy 2>/dev/null | grep -qx true; then
+              echo "Caddy is not running; starting it with --no-deps"
+              docker-compose --env-file .env -f docker/docker-compose.yml up -d --no-deps --pull never caddy
+            fi
 
             # Apply Caddyfile changes without restarting Caddy. On an invalid
             # config the reload fails and Caddy keeps the old one, so the
             # deploy goes red while the sites stay up. Retried because a freshly
-            # recreated Caddy (e.g. after a mount change) may not have its admin
+            # started Caddy (e.g. first install) may not have its admin
             # API listening yet.
             reload_attempts=0
             until docker exec habit_reward_caddy caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile; do
@@ -383,3 +408,44 @@ jobs:
           echo "Checking SSL certificate..."
           echo | openssl s_client -servername habitreward.org -connect habitreward.org:443 2>/dev/null | \
             openssl x509 -noout -dates || echo "SSL cert not ready yet (will be provisioned automatically)"
+
+  prune-images:
+    name: Prune old Docker images
+    runs-on: ubuntu-latest
+    needs: health-check
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/simple-caddy-deploy'
+    steps:
+      - name: Install SSH key
+        uses: webfactory/ssh-agent@e83874834305fe9a4a2997156cb26c5de65a8555  # v0.10.0
+        with:
+          ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
+
+      - name: Add server to known hosts
+        run: |
+          mkdir -p ~/.ssh
+          ssh-keyscan -H ${{ secrets.SERVER_HOST }} >> ~/.ssh/known_hosts
+
+      - name: Prune unused habit-reward images older than 168h
+        run: |
+          ssh -o ServerAliveInterval=15 -o ServerAliveCountMax=10 ${{ secrets.SSH_USER }}@${{ secrets.SERVER_HOST }} << 'PRUNE' || echo "image prune failed (non-fatal)"
+            set +e
+            echo "Disk before image cleanup:"
+            docker system df
+            echo "Pruning unused ghcr.io/erzhan12/habit-reward images older than 168h."
+            echo "Images used by any container (running or stopped) are kept. Volumes are not touched."
+            cutoff=$(date -u -d '168 hours ago' +%s)
+            if [ -n "$cutoff" ]; then
+              docker image ls --filter "reference=ghcr.io/erzhan12/habit-reward" --format '{{.ID}} {{.CreatedAt}} {{.Repository}}:{{.Tag}}' | while read -r id cdate ctime ctz ctzname ref; do
+                [ -n "$id" ] || continue
+                ts=$(date -u -d "$cdate $ctime $ctz" +%s) || continue
+                if [ "$ts" -lt "$cutoff" ]; then
+                  echo "Removing unused old image $ref ($id)"
+                  docker rmi "$id" || echo "kept $ref (in use or already removed)"
+                fi
+              done
+            fi
+            echo "Pruning dangling images (docker image prune -f, not system prune):"
+            docker image prune -f
+            echo "Disk after image cleanup:"
+            docker system df
+          PRUNE
