@@ -1,5 +1,5 @@
-# CLAUDE.md
+@AGENTS.md
 
-Habit tracking app with reward gamification. Django backend, Vue 3 frontend (Inertia.js), Telegram bot, FastAPI REST API, WebSocket real-time updates.
+## Claude Code commands
 
-See `.claude/rules/` for detailed instructions. Review `tasks/lessons.md` at session start.
+Slash commands live in `.claude/commands/` (`/code-review`, `/review-all`, `/review-commit`, `/review-staged`, `/review-fix-loop-staged`). There is a `planner` subagent in `.claude/agents/`.
