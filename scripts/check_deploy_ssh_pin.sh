@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+# Guard for YER-203: the deploy workflow must keep the pinned SSH host key.
+# Fails when deploy-caddy.yml runs ssh-keyscan again, or when any ssh/scp
+# call (at the start of a line or after a pipe) lacks
+# StrictHostKeyChecking=yes plus UserKnownHostsFile=$HOME/.ssh/known_hosts.
+# Comments are skipped, so prose that names these tools does not trip it.
+set -euo pipefail
+
+f="${1:-.github/workflows/deploy-caddy.yml}"
+code=$(grep -vE '^[[:space:]]*#' "$f")
+
+if printf '%s\n' "$code" | grep -Eq '(^[[:space:]]*|[|;&(][[:space:]]*|run:[[:space:]]+)ssh-keyscan([[:space:]]|$)'; then
+  echo "::error file=$f::reintroduced a runtime ssh-keyscan (trust on first use); pin vars.PRODUCTION_SSH_HOST_KEY instead"
+  exit 1
+fi
+
+if ! printf '%s\n' "$code" | grep -q 'vars.PRODUCTION_SSH_HOST_KEY'; then
+  echo "::error file=$f::no longer reads vars.PRODUCTION_SSH_HOST_KEY"
+  exit 1
+fi
+
+calls='(^[[:space:]]*|\|[[:space:]]*)(ssh|scp)[[:space:]]'
+total=$(printf '%s\n' "$code" | grep -cE "$calls" || true)
+strict=$(printf '%s\n' "$code" | grep -E "$calls" \
+  | grep 'StrictHostKeyChecking=yes' \
+  | grep -cF 'UserKnownHostsFile=$HOME/.ssh/known_hosts' || true)
+echo "ssh/scp invocations: ${total:-0}; strict+pinned: ${strict:-0}"
+if [ "${total:-0}" -eq 0 ] || [ "${strict:-0}" -ne "${total:-0}" ]; then
+  echo "::error file=$f::not every ssh/scp carries StrictHostKeyChecking=yes + UserKnownHostsFile=\$HOME/.ssh/known_hosts"
+  printf '%s\n' "$code" | grep -nE "$calls" | grep -v 'StrictHostKeyChecking=yes' || true
+  exit 1
+fi
+echo "SSH host key pin OK"

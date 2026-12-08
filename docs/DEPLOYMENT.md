@@ -275,6 +275,20 @@ SSH_PRIVATE_KEY=<paste-private-key-from-step-8>
 DEPLOY_PATH=/home/deploy/habit_reward_bot
 ```
 
+#### SSH Host Key (repository variable)
+Add under **Settings → Secrets and variables → Actions → Variables** (a variable, not a secret):
+
+```
+PRODUCTION_SSH_HOST_KEY=ssh-ed25519 AAAA...
+```
+
+The deploy trusts only this key for `SERVER_HOST` (`StrictHostKeyChecking=yes`, no `ssh-keyscan`),
+and fails if the variable is empty. It is the same droplet, and the same value, as in progrev-stories.
+Read it on the server with `cut -d' ' -f1,2 /etc/ssh/ssh_host_ed25519_key.pub`, and compare the
+fingerprint (`ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub`) with the one the deploy log prints
+in "Pin SSH host key". After a server rebuild or host key rotation, update the variable first.
+`scripts/check_deploy_ssh_pin.sh` blocks changes that bring `ssh-keyscan` back or drop strict checking.
+
 #### GitHub Token (automatic)
 The `GITHUB_TOKEN` is automatically provided by GitHub Actions.
 

@@ -14,6 +14,7 @@ on:
       - '.github/workflows/claude-code-review.yml'
       - '.github/workflows/secret-scan.yml'
       - '.github/workflows/check-pattern-sync.yml'
+      - '.github/workflows/check-deploy-ssh-pin.yml'
       - '.github/dependabot.yml'
   workflow_dispatch:
 
@@ -40,6 +41,11 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      # YER-203: build and deploy wait for this job, so a workflow that lost
+      # the SSH host key pin never reaches the server.
+      - name: Verify deploy SSH host key pin
+        run: bash scripts/check_deploy_ssh_pin.sh
 
       - name: Set up Python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
@@ -150,14 +156,43 @@ jobs:
         with:
           ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
 
-      - name: Add server to known hosts
+      # The runner trusts only the pinned host key (YER-203): no ssh-keyscan,
+      # which would accept whatever key the server presents. The value is the
+      # same as in progrev-stories (same droplet). scripts/check_deploy_ssh_pin.sh
+      # checks that every ssh/scp here stays strict and pinned.
+      - name: Pin SSH host key
+        env:
+          SERVER_HOST: ${{ secrets.SERVER_HOST }}
+          PRODUCTION_SSH_HOST_KEY: ${{ vars.PRODUCTION_SSH_HOST_KEY }}
         run: |
-          mkdir -p ~/.ssh
-          ssh-keyscan -H ${{ secrets.SERVER_HOST }} >> ~/.ssh/known_hosts
+          set -euo pipefail
+          # Expected value: "<type> <base64>", e.g. "ssh-ed25519 AAAA...", one line.
+          key=$(printf '%s' "$PRODUCTION_SSH_HOST_KEY" | sed '/^[[:space:]]*$/d')
+          if [ -z "$key" ]; then
+            echo "::error::Repository variable PRODUCTION_SSH_HOST_KEY is empty. Set it to the server's host key ('ssh-ed25519 AAAA...'), the same value as in progrev-stories."
+            exit 1
+          fi
+          if [ "$(printf '%s\n' "$key" | wc -l)" -ne 1 ]; then
+            echo "::error::PRODUCTION_SSH_HOST_KEY must be a single line: '<type> <base64>'."
+            exit 1
+          fi
+          read -r key_type key_blob _ <<< "$key"
+          if ! printf '%s' "$key_type" | grep -Eqx 'ssh-ed25519|ecdsa-sha2-nistp(256|384|521)|ssh-rsa' \
+             || ! printf '%s' "$key_blob" | grep -Eqx '[A-Za-z0-9+/]+={0,2}'; then
+            echo "::error::PRODUCTION_SSH_HOST_KEY is not a host key line ('<type> <base64>')."
+            exit 1
+          fi
+          mkdir -p "$HOME/.ssh"
+          chmod 700 "$HOME/.ssh"
+          # Overwrite, not append: only the pinned key is trusted for this host.
+          printf '%s %s %s\n' "$SERVER_HOST" "$key_type" "$key_blob" > "$HOME/.ssh/known_hosts"
+          chmod 600 "$HOME/.ssh/known_hosts"
+          # Fails on a malformed key; prints the fingerprint for the log.
+          ssh-keygen -l -f "$HOME/.ssh/known_hosts"
 
       - name: Create deployment directory
         run: |
-          ssh -o ServerAliveInterval=15 -o ServerAliveCountMax=10 ${{ secrets.SSH_USER }}@${{ secrets.SERVER_HOST }} << 'SETUP'
+          ssh -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$HOME/.ssh/known_hosts" -o ServerAliveInterval=15 -o ServerAliveCountMax=10 ${{ secrets.SSH_USER }}@${{ secrets.SERVER_HOST }} << 'SETUP'
             mkdir -p ${{ secrets.DEPLOY_PATH }}
             mkdir -p ${{ secrets.DEPLOY_PATH }}/data
             mkdir -p ${{ secrets.DEPLOY_PATH }}/staticfiles
@@ -165,7 +200,7 @@ jobs:
 
       - name: Copy deployment files to server
         run: |
-          tar czf - -C deployment . | ssh ${{ secrets.SSH_USER }}@${{ secrets.SERVER_HOST }} \
+          tar czf - -C deployment . | ssh -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$HOME/.ssh/known_hosts" ${{ secrets.SSH_USER }}@${{ secrets.SERVER_HOST }} \
             "cd ${{ secrets.DEPLOY_PATH }} && tar xzf -"
 
       - name: Create .env file from secrets
@@ -211,11 +246,11 @@ jobs:
 
       - name: Copy .env file to server
         run: |
-          scp .env ${{ secrets.SSH_USER }}@${{ secrets.SERVER_HOST }}:${{ secrets.DEPLOY_PATH }}/.env
+          scp -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$HOME/.ssh/known_hosts" .env ${{ secrets.SSH_USER }}@${{ secrets.SERVER_HOST }}:${{ secrets.DEPLOY_PATH }}/.env
 
       - name: Deploy containers with Caddy
         run: |
-          ssh -o ServerAliveInterval=15 -o ServerAliveCountMax=10 ${{ secrets.SSH_USER }}@${{ secrets.SERVER_HOST }} << 'DEPLOY'
+          ssh -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$HOME/.ssh/known_hosts" -o ServerAliveInterval=15 -o ServerAliveCountMax=10 ${{ secrets.SSH_USER }}@${{ secrets.SERVER_HOST }} << 'DEPLOY'
             set -euo pipefail
             cd ${{ secrets.DEPLOY_PATH }}
 
@@ -330,7 +365,7 @@ jobs:
 
       - name: Verify deployment health
         run: |
-          ssh -o ServerAliveInterval=15 -o ServerAliveCountMax=10 ${{ secrets.SSH_USER }}@${{ secrets.SERVER_HOST }} << 'VERIFY'
+          ssh -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$HOME/.ssh/known_hosts" -o ServerAliveInterval=15 -o ServerAliveCountMax=10 ${{ secrets.SSH_USER }}@${{ secrets.SERVER_HOST }} << 'VERIFY'
             set -uo pipefail
             cd ${{ secrets.DEPLOY_PATH }}
 
@@ -420,14 +455,43 @@ jobs:
         with:
           ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
 
-      - name: Add server to known hosts
+      # The runner trusts only the pinned host key (YER-203): no ssh-keyscan,
+      # which would accept whatever key the server presents. The value is the
+      # same as in progrev-stories (same droplet). scripts/check_deploy_ssh_pin.sh
+      # checks that every ssh/scp here stays strict and pinned.
+      - name: Pin SSH host key
+        env:
+          SERVER_HOST: ${{ secrets.SERVER_HOST }}
+          PRODUCTION_SSH_HOST_KEY: ${{ vars.PRODUCTION_SSH_HOST_KEY }}
         run: |
-          mkdir -p ~/.ssh
-          ssh-keyscan -H ${{ secrets.SERVER_HOST }} >> ~/.ssh/known_hosts
+          set -euo pipefail
+          # Expected value: "<type> <base64>", e.g. "ssh-ed25519 AAAA...", one line.
+          key=$(printf '%s' "$PRODUCTION_SSH_HOST_KEY" | sed '/^[[:space:]]*$/d')
+          if [ -z "$key" ]; then
+            echo "::error::Repository variable PRODUCTION_SSH_HOST_KEY is empty. Set it to the server's host key ('ssh-ed25519 AAAA...'), the same value as in progrev-stories."
+            exit 1
+          fi
+          if [ "$(printf '%s\n' "$key" | wc -l)" -ne 1 ]; then
+            echo "::error::PRODUCTION_SSH_HOST_KEY must be a single line: '<type> <base64>'."
+            exit 1
+          fi
+          read -r key_type key_blob _ <<< "$key"
+          if ! printf '%s' "$key_type" | grep -Eqx 'ssh-ed25519|ecdsa-sha2-nistp(256|384|521)|ssh-rsa' \
+             || ! printf '%s' "$key_blob" | grep -Eqx '[A-Za-z0-9+/]+={0,2}'; then
+            echo "::error::PRODUCTION_SSH_HOST_KEY is not a host key line ('<type> <base64>')."
+            exit 1
+          fi
+          mkdir -p "$HOME/.ssh"
+          chmod 700 "$HOME/.ssh"
+          # Overwrite, not append: only the pinned key is trusted for this host.
+          printf '%s %s %s\n' "$SERVER_HOST" "$key_type" "$key_blob" > "$HOME/.ssh/known_hosts"
+          chmod 600 "$HOME/.ssh/known_hosts"
+          # Fails on a malformed key; prints the fingerprint for the log.
+          ssh-keygen -l -f "$HOME/.ssh/known_hosts"
 
       - name: Prune unused habit-reward images older than 168h
         run: |
-          ssh -o ServerAliveInterval=15 -o ServerAliveCountMax=10 ${{ secrets.SSH_USER }}@${{ secrets.SERVER_HOST }} << 'PRUNE' || echo "image prune failed (non-fatal)"
+          ssh -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$HOME/.ssh/known_hosts" -o ServerAliveInterval=15 -o ServerAliveCountMax=10 ${{ secrets.SSH_USER }}@${{ secrets.SERVER_HOST }} << 'PRUNE' || echo "image prune failed (non-fatal)"
             set +e
             echo "Disk before image cleanup:"
             docker system df
