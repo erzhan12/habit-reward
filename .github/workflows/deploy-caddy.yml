@@ -10,6 +10,7 @@ on:
     # rather than '.github/**' (which would also skip this workflow file
     # and prevent a deploy when the deploy path itself changes).
     paths-ignore:
+      - '.github/workflows/ci.yml'
       - '.github/workflows/claude.yml'
       - '.github/workflows/claude-code-review.yml'
       - '.github/workflows/secret-scan.yml'

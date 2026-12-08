@@ -5,6 +5,7 @@ Generated for habit reward bot migration from Airtable to Django.
 """
 
 import os
+import warnings
 from pathlib import Path
 import environ
 
@@ -232,7 +233,6 @@ LLM_API_KEY = env('LLM_API_KEY', default=None)  # API key for the LLM provider
 DEFAULT_USER_TELEGRAM_ID = env('DEFAULT_USER_TELEGRAM_ID', default=None)
 
 # Gamification Configuration
-import warnings
 _streak_multiplier_warned = False
 if env('STREAK_MULTIPLIER_RATE', default=None) and not _streak_multiplier_warned:
     warnings.warn(
