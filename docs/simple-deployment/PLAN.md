@@ -609,6 +609,8 @@ jobs:
       - name: Add server to known hosts
         run: |
           mkdir -p ~/.ssh
+          # Superseded (YER-203): the workflow pins vars.PRODUCTION_SSH_HOST_KEY instead of
+          # ssh-keyscan. See "SSH Host Key" in docs/DEPLOYMENT.md.
           ssh-keyscan -H ${{ secrets.SERVER_HOST }} >> ~/.ssh/known_hosts
 
       - name: Create deployment directory

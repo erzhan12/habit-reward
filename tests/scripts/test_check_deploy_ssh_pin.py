@@ -115,3 +115,36 @@ def test_comments_do_not_trip_the_guard(tmp_path: Path) -> None:
         1,
     )
     assert run_guard(path).returncode == 0
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "cd /tmp && ssh host true",
+        "true; scp file host:/tmp",
+        'out=$(ssh host uptime)',
+        "rsync -e ssh ./a host:/b",
+    ],
+)
+def test_unpinned_call_in_other_positions_fails(tmp_path: Path, line: str) -> None:
+    path = variant(
+        tmp_path,
+        'chmod 700 "$HOME/.ssh"',
+        f'chmod 700 "$HOME/.ssh"\n          {line}',
+        1,
+    )
+    result = run_guard(path)
+    assert result.returncode == 1, result.stdout
+    assert "strict+pinned: 6" in result.stdout
+
+
+def test_host_key_bound_in_only_one_job_fails(tmp_path: Path) -> None:
+    path = variant(
+        tmp_path,
+        "PRODUCTION_SSH_HOST_KEY: ${{ vars.PRODUCTION_SSH_HOST_KEY }}",
+        "PRODUCTION_SSH_HOST_KEY: ${{ secrets.OTHER }}",
+        1,
+    )
+    result = run_guard(path)
+    assert result.returncode == 1
+    assert "found 1" in result.stdout

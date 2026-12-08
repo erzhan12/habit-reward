@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Guard for YER-203: the deploy workflow must keep the pinned SSH host key.
 # Fails when deploy-caddy.yml runs ssh-keyscan again, or when any ssh/scp
-# call (at the start of a line or after a pipe) lacks
+# call (at a line start, after | && ; ( $(, or rsync -e ssh) lacks
 # StrictHostKeyChecking=yes plus UserKnownHostsFile=$HOME/.ssh/known_hosts.
 # It also fails on any StrictHostKeyChecking=no/accept-new/off or
 # UserKnownHostsFile=/dev/null, even on a line that has the strict options.
@@ -18,8 +18,10 @@ if printf '%s\n' "$code" | grep -Eq '(^[[:space:]]*|[|;&(][[:space:]]*|run:[[:sp
   exit 1
 fi
 
-if ! printf '%s\n' "$code" | grep -q 'vars.PRODUCTION_SSH_HOST_KEY'; then
-  echo "::error file=$f::no longer reads vars.PRODUCTION_SSH_HOST_KEY"
+# Bound in an env: entry of both the deploy and prune-images jobs.
+pins=$(printf '%s\n' "$code" | grep -cE '^[[:space:]]+PRODUCTION_SSH_HOST_KEY:[[:space:]]+\$\{\{[[:space:]]*vars\.PRODUCTION_SSH_HOST_KEY[[:space:]]*\}\}' || true)
+if [ "${pins:-0}" -lt 2 ]; then
+  echo "::error file=$f::PRODUCTION_SSH_HOST_KEY: \${{ vars.PRODUCTION_SSH_HOST_KEY }} must be set in both SSH jobs (found ${pins:-0})"
   exit 1
 fi
 
@@ -28,7 +30,8 @@ if printf '%s\n' "$code" | grep -Eiq 'StrictHostKeyChecking[[:space:]]*=[[:space
   exit 1
 fi
 
-calls='(^[[:space:]]*|\|[[:space:]]*)(ssh|scp)[[:space:]]'
+# Command positions: line start, after | & ; ( or $(, and rsync -e ssh.
+calls='(^[[:space:]]*|[|&;(][[:space:]]*|-e[[:space:]]+"?)(ssh|scp)[[:space:]"]'
 total=$(printf '%s\n' "$code" | grep -cE "$calls" || true)
 strict=$(printf '%s\n' "$code" | grep -E "$calls" \
   | grep 'StrictHostKeyChecking=yes' \

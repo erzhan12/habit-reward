@@ -289,6 +289,9 @@ fingerprint (`ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub`) with the one th
 in "Pin SSH host key". Deploys fail from the moment the server's host key changes until the
 variable matches it: after a server rebuild or key rotation, update `PRODUCTION_SSH_HOST_KEY` right
 away, then re-run the deploy. No `ssh-keyscan` step is needed for the workflow.
+The pin step overwrites `~/.ssh/known_hosts` with this one entry, so any other host these jobs
+ssh to (for example `git@github.com`) needs its own pinned line. `SERVER_HOST` is written as is,
+so SSH must stay on port 22; a non-default port needs the `[host]:port` form in that line.
 `scripts/check_deploy_ssh_pin.sh` blocks changes that bring `ssh-keyscan` back or drop strict checking.
 
 #### GitHub Token (automatic)
