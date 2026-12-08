@@ -148,3 +148,35 @@ def test_host_key_bound_in_only_one_job_fails(tmp_path: Path) -> None:
     result = run_guard(path)
     assert result.returncode == 1
     assert "found 1" in result.stdout
+
+
+def test_multiline_call_with_pinned_continuation_passes(tmp_path: Path) -> None:
+    path = variant(
+        tmp_path,
+        f"scp {STRICT} .env",
+        "scp \\\n            " + STRICT + " .env",
+    )
+    result = run_guard(path)
+    assert result.returncode == 0, result.stdout
+    assert "strict+pinned: 6" in result.stdout
+
+
+def test_multiline_call_without_pin_fails(tmp_path: Path) -> None:
+    path = variant(
+        tmp_path,
+        f"scp {STRICT} .env",
+        "scp \\\n            -o ConnectTimeout=30 .env",
+    )
+    assert run_guard(path).returncode == 1
+
+
+def test_large_workflow_still_detects_keyscan(tmp_path: Path) -> None:
+    # Large input: guards against SIGPIPE + pipefail hiding an early match.
+    text = WORKFLOW.read_text().replace(
+        'chmod 700 "$HOME/.ssh"',
+        'chmod 700 "$HOME/.ssh"\n          ssh-keyscan -H x >> k',
+        1,
+    )
+    path = tmp_path / "deploy.yml"
+    path.write_text(text + ("\nenv_pad: " + "x" * 200) * 2000 + "\n")
+    assert run_guard(path).returncode == 1
