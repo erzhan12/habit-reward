@@ -8,9 +8,12 @@ uv run python src/bot/main.py           # Telegram bot
 
 ## Lint
 ```bash
-uv run ruff check src/                  # Check
-uv run ruff check src/ --fix            # Auto-fix
+uv run ruff check src/ tests/           # Check (same scope as CI)
+uv run ruff check src/ tests/ --fix     # Auto-fix
 ```
+
+Rules are pinned in `pyproject.toml` (`[tool.ruff.lint] select`); `make lint` and CI
+(`.github/workflows/ci.yml`, every PR) use the same config.
 
 ## Test
 ```bash
