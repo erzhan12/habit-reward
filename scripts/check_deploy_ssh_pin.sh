@@ -3,7 +3,11 @@
 # Fails when deploy-caddy.yml runs ssh-keyscan again, or when any ssh/scp
 # call (at the start of a line or after a pipe) lacks
 # StrictHostKeyChecking=yes plus UserKnownHostsFile=$HOME/.ssh/known_hosts.
+# It also fails on any StrictHostKeyChecking=no/accept-new/off or
+# UserKnownHostsFile=/dev/null, even on a line that has the strict options.
 # Comments are skipped, so prose that names these tools does not trip it.
+# A call split across lines with a backslash is checked on its first line only, so keep
+# the -o options on the line where ssh/scp starts.
 set -euo pipefail
 
 f="${1:-.github/workflows/deploy-caddy.yml}"
@@ -16,6 +20,11 @@ fi
 
 if ! printf '%s\n' "$code" | grep -q 'vars.PRODUCTION_SSH_HOST_KEY'; then
   echo "::error file=$f::no longer reads vars.PRODUCTION_SSH_HOST_KEY"
+  exit 1
+fi
+
+if printf '%s\n' "$code" | grep -Eiq 'StrictHostKeyChecking[[:space:]]*=[[:space:]]*"?(no|accept-new|off)|UserKnownHostsFile[[:space:]]*=[[:space:]]*"?/dev/null'; then
+  echo "::error file=$f::weakens host key checking (StrictHostKeyChecking=no/accept-new/off or UserKnownHostsFile=/dev/null)"
   exit 1
 fi
 

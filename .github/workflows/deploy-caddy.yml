@@ -166,6 +166,10 @@ jobs:
           PRODUCTION_SSH_HOST_KEY: ${{ vars.PRODUCTION_SSH_HOST_KEY }}
         run: |
           set -euo pipefail
+          if [ -z "${SERVER_HOST//[[:space:]]/}" ]; then
+            echo "::error::Secret SERVER_HOST is empty."
+            exit 1
+          fi
           # Expected value: "<type> <base64>", e.g. "ssh-ed25519 AAAA...", one line.
           key=$(printf '%s' "$PRODUCTION_SSH_HOST_KEY" | sed '/^[[:space:]]*$/d')
           if [ -z "$key" ]; then
@@ -465,6 +469,10 @@ jobs:
           PRODUCTION_SSH_HOST_KEY: ${{ vars.PRODUCTION_SSH_HOST_KEY }}
         run: |
           set -euo pipefail
+          if [ -z "${SERVER_HOST//[[:space:]]/}" ]; then
+            echo "::error::Secret SERVER_HOST is empty."
+            exit 1
+          fi
           # Expected value: "<type> <base64>", e.g. "ssh-ed25519 AAAA...", one line.
           key=$(printf '%s' "$PRODUCTION_SSH_HOST_KEY" | sed '/^[[:space:]]*$/d')
           if [ -z "$key" ]; then

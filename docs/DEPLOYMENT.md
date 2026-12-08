@@ -286,7 +286,9 @@ The deploy trusts only this key for `SERVER_HOST` (`StrictHostKeyChecking=yes`, 
 and fails if the variable is empty. It is the same droplet, and the same value, as in progrev-stories.
 Read it on the server with `cut -d' ' -f1,2 /etc/ssh/ssh_host_ed25519_key.pub`, and compare the
 fingerprint (`ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub`) with the one the deploy log prints
-in "Pin SSH host key". After a server rebuild or host key rotation, update the variable first.
+in "Pin SSH host key". Deploys fail from the moment the server's host key changes until the
+variable matches it: after a server rebuild or key rotation, update `PRODUCTION_SSH_HOST_KEY` right
+away, then re-run the deploy. No `ssh-keyscan` step is needed for the workflow.
 `scripts/check_deploy_ssh_pin.sh` blocks changes that bring `ssh-keyscan` back or drop strict checking.
 
 #### GitHub Token (automatic)
