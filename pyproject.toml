@@ -68,6 +68,15 @@ dev-dependencies = [
     "ruff>=0.14.1",
 ]
 
+[tool.ruff]
+target-version = "py313"
+
+[tool.ruff.lint]
+# Pin the rule set explicitly: newer ruff releases widened the default
+# selection, so an unpinned config would turn CI red on a ruff upgrade
+# without any code change. Widen this list on purpose, in its own PR.
+select = ["E4", "E7", "E9", "F"]
+
 [tool.pytest.ini_options]
 DJANGO_SETTINGS_MODULE = "src.habit_reward_project.settings_test"
 python_files = ["test_*.py"]
