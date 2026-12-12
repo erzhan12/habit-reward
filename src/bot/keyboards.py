@@ -102,56 +102,6 @@ def build_habit_revert_keyboard(habits: list[Habit], language: str = 'en') -> In
     return InlineKeyboardMarkup(keyboard)
 
 
-def build_reward_status_keyboard(progress: RewardProgress) -> InlineKeyboardMarkup:
-    """
-    Build inline keyboard for changing reward status.
-
-    Args:
-        progress: RewardProgress object
-
-    Returns:
-        InlineKeyboardMarkup with status buttons
-    """
-    keyboard = [
-        [InlineKeyboardButton(
-            text="✅ Mark as Completed",
-            callback_data=f"complete_reward_{progress.reward_id}"
-        )],
-        [InlineKeyboardButton(
-            text="🕒 Reset to Pending",
-            callback_data=f"reset_reward_{progress.reward_id}"
-        )]
-    ]
-
-    return InlineKeyboardMarkup(keyboard)
-
-
-
-def build_actionable_rewards_keyboard(rewards: list[RewardProgress]) -> InlineKeyboardMarkup:
-    """
-    Build inline keyboard for claiming achieved rewards.
-
-    Args:
-        rewards: List of achieved RewardProgress objects
-
-    Returns:
-        InlineKeyboardMarkup with claim buttons
-    """
-    if not rewards:
-        return None
-
-    keyboard = []
-    for progress in rewards:
-        button = InlineKeyboardButton(
-            text=f"✅ Claim: {progress.pieces_earned}/{progress.get_pieces_required() or 1} pieces",
-            callback_data=f"claim_reward_{progress.reward_id}"
-        )
-        keyboard.append([button])
-
-    return InlineKeyboardMarkup(keyboard)
-
-
-
 def build_claimable_rewards_keyboard(
     progress_list: list[RewardProgress],
     rewards_dict: dict[str, 'Reward'],
@@ -342,56 +292,6 @@ def build_weight_selection_keyboard(
     # Add remaining buttons
     if row:
         keyboard.append(row)
-
-    # Add Skip button if requested
-    if skip_callback:
-        keyboard.append([
-            InlineKeyboardButton(
-                text=msg('BUTTON_SKIP', language),
-                callback_data=skip_callback
-            )
-        ])
-
-    # Add Cancel button
-    keyboard.append([
-        InlineKeyboardButton(
-            text=msg('MENU_CANCEL', language),
-            callback_data="cancel_habit_flow"
-        )
-    ])
-
-    return InlineKeyboardMarkup(keyboard)
-
-
-
-def build_category_selection_keyboard(
-    current_category: str | None = None, 
-    language: str = 'en',
-    skip_callback: str | None = None
-) -> InlineKeyboardMarkup:
-    """
-    Build inline keyboard for habit category selection.
-
-    Args:
-        current_category: Current category value (will be highlighted with ✓)
-        language: Language code (reserved for future use)
-        skip_callback: If provided, adds a Skip button with this callback data
-
-    Returns:
-        InlineKeyboardMarkup with category buttons
-    """
-    from src.config import HABIT_CATEGORIES
-
-    keyboard = []
-
-    for category_id, category_display in HABIT_CATEGORIES:
-        # Highlight current category with checkmark
-        button_text = f"✓ {category_display}" if current_category == category_id else category_display
-        button = InlineKeyboardButton(
-            text=button_text,
-            callback_data=f"category_{category_id}"
-        )
-        keyboard.append([button])
 
     # Add Skip button if requested
     if skip_callback:
@@ -686,22 +586,6 @@ def build_reward_confirmation_keyboard(language: str = 'en') -> InlineKeyboardMa
         [InlineKeyboardButton(
             text=msg('MENU_CANCEL', language),
             callback_data="cancel_reward_flow"
-        )]
-    ]
-    return InlineKeyboardMarkup(keyboard)
-
-
-
-def build_reward_post_create_keyboard(language: str = 'en') -> InlineKeyboardMarkup:
-    """Build inline keyboard shown after reward creation."""
-    keyboard = [
-        [InlineKeyboardButton(
-            text=msg('BUTTON_ADD_ANOTHER_REWARD', language),
-            callback_data="reward_add_another"
-        )],
-        [InlineKeyboardButton(
-            text=msg('BUTTON_BACK_TO_REWARDS', language),
-            callback_data="reward_back_to_rewards"
         )]
     ]
     return InlineKeyboardMarkup(keyboard)
