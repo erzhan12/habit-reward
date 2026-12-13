@@ -2,6 +2,7 @@
 
 import importlib.util
 import os
+import re
 import shutil
 import stat
 import subprocess
@@ -28,7 +29,7 @@ def parse(text: str) -> dict[str, str]:
         key, _, value = line.partition("=")
         assert value.startswith("'") and value.endswith("'"), line
         out[key] = value[1:-1]
-    assert out.pop("COMPOSE_QUOTE_CHECK") == "ok#1"
+    assert out.pop("COMPOSE_QUOTE_CHECK") == 'ok#1 $x y"z'
     return out
 
 
@@ -132,11 +133,21 @@ def test_empty_warnings_name_keys_only() -> None:
 def test_workflow_checks_staged_env_with_same_canary() -> None:
     text = WORKFLOW.read_text()
     canary = mod.QUOTE_CHECK_LINE.split("=", 1)[1].strip("'")
-    assert canary == "ok#1"
+    assert canary == 'ok#1 $x y"z'
     deploy = text[text.index("- name: Deploy containers with Caddy"):]
-    check = deploy[: deploy.index("Acquiring shared host deploy lock")]
+    deploy = deploy[deploy.index("flock -w 900 9"):]  # check + mv happen under the lock
+    check = deploy[: deploy.index("trap - EXIT")]
     assert "${COMPOSE_QUOTE_CHECK}" in check
-    assert f'grep -Eq "Q: \\"?{canary}\\"?$"' in check
+    # The workflow's ERE must accept how compose prints the canary ($ as $$,
+    # maybe double-quoted) and reject it when the single quotes leaked in.
+    ere = re.search(r"grep -Eq '([^']+)' <<< \"\$quote_out\"", check)
+    assert ere, "quote check grep not found"
+    pattern = re.compile(ere.group(1).replace("[[:space:]]", r"\s"))
+    printed = canary.replace("$", "$$")
+    escaped = printed.replace('"', '\\"')
+    assert pattern.search(f"      Q: {printed}")
+    assert pattern.search(f'      Q: "{escaped}"')
+    assert not pattern.search(f"      Q: '{printed}'")
     assert "--env-file .env.new" in check
     # The staged file goes live only after the check.
     assert check.index("config)") < check.index("mv -f .env.new .env")

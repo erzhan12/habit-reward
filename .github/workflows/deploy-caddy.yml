@@ -250,26 +250,28 @@ jobs:
             set -euo pipefail
             cd ${{ secrets.DEPLOY_PATH }}
 
+            echo "Acquiring shared host deploy lock /tmp/habitreward-deploy.lock (wait up to 900s)..."
+            exec 9>/tmp/habitreward-deploy.lock
+            flock -w 900 9 || { echo "ERROR: could not acquire /tmp/habitreward-deploy.lock within 900s"; exit 1; }
+
             # YER-239: .env values are single-quoted. Prove this docker-compose
             # reads them literally (old v1 kept the quotes) on a canary key of the
             # staged .env.new, so no real secret is printed, and only then put it
-            # in place. On failure the live .env stays as it was.
+            # in place, under the lock so a concurrent deploy never sees .env change.
+            # On failure the live .env stays as it was.
             docker-compose version || true
             quote_check=$(mktemp)
             trap 'rm -f "$quote_check" .env.new' EXIT
             printf 'services:\n  c:\n    image: busybox\n    environment:\n      Q: ${COMPOSE_QUOTE_CHECK}\n' > "$quote_check"
             # Captured first: grep -q on a pipe could SIGPIPE compose under pipefail.
             quote_out=$(docker-compose --env-file .env.new -f "$quote_check" config)
-            if ! grep -Eq "Q: \"?ok#1\"?$" <<< "$quote_out"; then
+            # compose prints a literal $ as $$ and may wrap the value in "...".
+            if ! grep -Eq '^[[:space:]]*Q: "?ok#1 [$][$]x y[\\]?"z"?$' <<< "$quote_out"; then
               echo "ERROR: docker-compose does not read single-quoted .env values literally; upgrade to Compose v2. The live .env was not changed."; exit 1
             fi
             mv -f .env.new .env
             rm -f "$quote_check"
             trap - EXIT
-
-            echo "Acquiring shared host deploy lock /tmp/habitreward-deploy.lock (wait up to 900s)..."
-            exec 9>/tmp/habitreward-deploy.lock
-            flock -w 900 9 || { echo "ERROR: could not acquire /tmp/habitreward-deploy.lock within 900s"; exit 1; }
 
             # Private docker config per run: other repos (e.g. lexi) deploy to this
             # host as the same user and `docker login ghcr.io` with their own

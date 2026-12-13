@@ -44,8 +44,8 @@ KEYS: tuple[str, ...] = (
 )
 
 # Fixed canary line: the deploy checks that docker-compose reads it back as
-# ok#1, i.e. that it strips the quotes and keeps '#' (old Compose v1 did not).
-QUOTE_CHECK_LINE = "COMPOSE_QUOTE_CHECK='ok#1'"
+# literally: quotes stripped, and '#', '$', space and '"' kept (Compose v1 did not).
+QUOTE_CHECK_LINE = """COMPOSE_QUOTE_CHECK='ok#1 $x y"z'"""
 
 # The app cannot run without these, so fail the deploy before touching the server.
 REQUIRED: frozenset[str] = frozenset({"SECRET_KEY", "TELEGRAM_BOT_TOKEN"})
