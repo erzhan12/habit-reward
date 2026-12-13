@@ -57,7 +57,7 @@ def test_trailing_newline_is_dropped() -> None:
     ] == "123:abc"
 
 
-@pytest.mark.parametrize("bad", ["it's", "a\nb", "a\rb"])
+@pytest.mark.parametrize("bad", ["it's", "a\nb", "a\rb", "ends\\"])
 def test_unwritable_value_fails_without_echoing_it(bad: str) -> None:
     with pytest.raises(mod.EnvFileError) as exc:
         mod.render({**BASE, "LLM_API_KEY": bad})

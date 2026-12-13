@@ -287,7 +287,8 @@ jobs:
               docker logs --tail 200 habit_reward_web || true
             }
             trap on_err ERR
-            trap 'rm -rf "$DOCKER_CONFIG"' EXIT
+            # .env.new: a failed login/pull must not leave staged secrets behind.
+            trap 'rm -rf "$DOCKER_CONFIG" .env.new' EXIT
             # Keep user-installed CLI plugins (e.g. compose) resolvable.
             if [ -d "$HOME/.docker/cli-plugins" ]; then
               ln -s "$HOME/.docker/cli-plugins" "$DOCKER_CONFIG/cli-plugins"

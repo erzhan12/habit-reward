@@ -73,6 +73,12 @@ def quote(key: str, value: str) -> str:
             f"{key} contains a single quote ('), which the quoted .env cannot hold;"
             f" set the {key} secret to a value without one"
         )
+    if value.endswith("\\"):
+        # Compose reads \' as an escaped quote and the line never ends.
+        raise EnvFileError(
+            f"{key} ends with a backslash, which breaks the quoted .env;"
+            f" set the {key} secret to a value that does not end with one"
+        )
     if "\n" in value or "\r" in value:
         raise EnvFileError(f"{key} contains a line break inside the value")
     return f"'{value}'"
