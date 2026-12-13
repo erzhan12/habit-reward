@@ -257,7 +257,7 @@ jobs:
             # YER-239: .env values are single-quoted. Prove this docker-compose
             # reads them literally (old v1 kept the quotes) on a canary key of the
             # staged .env.new, so no real secret is printed, and only then put it
-            # in place, under the lock so a concurrent deploy never sees .env change.
+            # in place (under the lock, right before `up`).
             # On failure the live .env stays as it was.
             docker-compose version || true
             quote_check=$(mktemp)
@@ -267,11 +267,14 @@ jobs:
             quote_out=$(docker-compose --env-file .env.new -f "$quote_check" config)
             # compose prints a literal $ as $$ and may wrap the value in "...".
             if ! grep -Eq '^[[:space:]]*Q: "?ok#1 [$][$]x y[\\]?"z"?$' <<< "$quote_out"; then
-              echo "ERROR: docker-compose does not read single-quoted .env values literally; upgrade to Compose v2. The live .env was not changed."; exit 1
+              echo "ERROR: docker-compose does not read single-quoted .env values literally; upgrade to Compose v2. The live .env was not changed."
+              echo "Canary as compose printed it (no secrets):"; grep 'Q:' <<< "$quote_out" || true
+              exit 1
             fi
-            mv -f .env.new .env
             rm -f "$quote_check"
             trap - EXIT
+            # .env.new goes live just before `up` (below), so a failed login or
+            # pull leaves the live .env as it was.
 
             # Private docker config per run: other repos (e.g. lexi) deploy to this
             # host as the same user and `docker login ghcr.io` with their own
@@ -329,6 +332,7 @@ jobs:
             # it fronts every *.habitreward.org site on this droplet.
             # --pull never: the image was pulled above; compose's
             # `pull_policy: always` would otherwise pull again here.
+            mv -f .env.new .env
             docker-compose --env-file .env -f docker/docker-compose.yml up -d --no-deps --pull never web
 
             # First install / recovery: start Caddy only if it is missing or

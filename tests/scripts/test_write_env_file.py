@@ -136,7 +136,7 @@ def test_workflow_checks_staged_env_with_same_canary() -> None:
     assert canary == 'ok#1 $x y"z'
     deploy = text[text.index("- name: Deploy containers with Caddy"):]
     deploy = deploy[deploy.index("flock -w 900 9"):]  # check + mv happen under the lock
-    check = deploy[: deploy.index("trap - EXIT")]
+    check = deploy[: deploy.index("up -d --no-deps --pull never web")]
     assert "${COMPOSE_QUOTE_CHECK}" in check
     # The workflow's ERE must accept how compose prints the canary ($ as $$,
     # maybe double-quoted) and reject it when the single quotes leaked in.
@@ -149,8 +149,8 @@ def test_workflow_checks_staged_env_with_same_canary() -> None:
     assert pattern.search(f'      Q: "{escaped}"')
     assert not pattern.search(f"      Q: '{printed}'")
     assert "--env-file .env.new" in check
-    # The staged file goes live only after the check.
-    assert check.index("config)") < check.index("mv -f .env.new .env")
+    # The staged file goes live only after the check and the image pull.
+    assert check.index("config)") < check.index(" pull web") < check.index("mv -f .env.new .env")
     copy = text[text.index("- name: Copy .env file to server"):]
     copy = copy[: copy.index("- name: Deploy containers with Caddy")]
     assert "mv -f" not in copy
