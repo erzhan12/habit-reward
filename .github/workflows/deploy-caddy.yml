@@ -240,14 +240,27 @@ jobs:
       # readable by others, and a pre-existing 0644 .env is replaced, not reused.
       - name: Copy .env file to server
         run: |
-          ssh -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$HOME/.ssh/known_hosts" ${{ secrets.SSH_USER }}@${{ secrets.SERVER_HOST }} "cd ${{ secrets.DEPLOY_PATH }} && umask 077 && cat > .env.new && chmod 600 .env.new && mv -f .env.new .env" < .env
-          rm -f .env
+          trap 'rm -f .env' EXIT
+          ssh -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$HOME/.ssh/known_hosts" ${{ secrets.SSH_USER }}@${{ secrets.SERVER_HOST }} "cd ${{ secrets.DEPLOY_PATH }} && umask 077 && trap 'rm -f .env.new' EXIT && cat > .env.new && chmod 600 .env.new && mv -f .env.new .env" < .env
 
       - name: Deploy containers with Caddy
         run: |
           ssh -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$HOME/.ssh/known_hosts" -o ServerAliveInterval=15 -o ServerAliveCountMax=10 ${{ secrets.SSH_USER }}@${{ secrets.SERVER_HOST }} << 'DEPLOY'
             set -euo pipefail
             cd ${{ secrets.DEPLOY_PATH }}
+
+            # YER-239: .env values are single-quoted. Prove this docker-compose
+            # reads them literally (old v1 kept the quotes) on a canary key, so
+            # no real secret is ever printed, before touching any container.
+            docker-compose version || true
+            quote_check=$(mktemp)
+            printf 'services:\n  c:\n    image: busybox\n    environment:\n      Q: ${COMPOSE_QUOTE_CHECK}\n' > "$quote_check"
+            # Captured first: grep -q on a pipe could SIGPIPE compose under pipefail.
+            quote_out=$(docker-compose --env-file .env -f "$quote_check" config)
+            rm -f "$quote_check"
+            if ! grep -Eq "Q: \"?ok#1\"?$" <<< "$quote_out"; then
+              echo "ERROR: docker-compose does not read single-quoted .env values literally; upgrade to Compose v2"; exit 1
+            fi
 
             echo "Acquiring shared host deploy lock /tmp/habitreward-deploy.lock (wait up to 900s)..."
             exec 9>/tmp/habitreward-deploy.lock

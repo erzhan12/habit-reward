@@ -43,6 +43,10 @@ KEYS: tuple[str, ...] = (
     "MIN_NO_REWARD_PROBABILITY",
 )
 
+# Fixed canary line: the deploy checks that docker-compose reads it back as
+# ok#1, i.e. that it strips the quotes and keeps '#' (old Compose v1 did not).
+QUOTE_CHECK_LINE = "COMPOSE_QUOTE_CHECK='ok#1'"
+
 # The app cannot run without these, so fail the deploy before touching the server.
 REQUIRED: frozenset[str] = frozenset({"SECRET_KEY", "TELEGRAM_BOT_TOKEN"})
 
@@ -60,16 +64,18 @@ def quote(key: str, value: str) -> str:
     if "'" in value:
         raise EnvFileError(f"{key} contains a single quote, which an env file cannot hold")
     if "\n" in value or "\r" in value:
-        raise EnvFileError(f"{key} contains a line break")
+        raise EnvFileError(f"{key} contains a line break inside the value")
     return f"'{value}'"
 
 
 def render(env: Mapping[str, str]) -> str:
-    missing = sorted(k for k in REQUIRED if not env.get(k, "").strip())
+    # A secret pasted with a trailing newline is common and harmless: drop it.
+    values = {key: env.get(key, "").rstrip("\r\n") for key in KEYS}
+    missing = sorted(k for k in REQUIRED if not values[k].strip())
     if missing:
         raise EnvFileError(f"required values are empty: {', '.join(missing)}")
-    lines = [f"{key}={quote(key, env.get(key, ''))}" for key in KEYS]
-    return "\n".join(lines) + "\n"
+    lines = [f"{key}={quote(key, values[key])}" for key in KEYS]
+    return "\n".join([*lines, QUOTE_CHECK_LINE]) + "\n"
 
 
 def write(path: Path, content: str) -> None:
@@ -77,10 +83,14 @@ def write(path: Path, content: str) -> None:
     tmp = path.with_name(path.name + ".tmp")
     tmp.unlink(missing_ok=True)
     fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
-    with os.fdopen(fd, "w", encoding="utf-8") as fh:
-        fh.write(content)
-    os.chmod(tmp, 0o600)  # in case a umask or ACL widened it
-    os.replace(tmp, path)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            fh.write(content)
+        os.chmod(tmp, 0o600)  # in case a umask or ACL widened it
+        os.replace(tmp, path)
+    except BaseException:
+        tmp.unlink(missing_ok=True)  # never leave a partial secrets file behind
+        raise
 
 
 def main(argv: list[str]) -> int:

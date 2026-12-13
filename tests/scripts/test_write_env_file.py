@@ -2,6 +2,7 @@
 
 import importlib.util
 import os
+import shutil
 import stat
 import subprocess
 import sys
@@ -27,6 +28,7 @@ def parse(text: str) -> dict[str, str]:
         key, _, value = line.partition("=")
         assert value.startswith("'") and value.endswith("'"), line
         out[key] = value[1:-1]
+    assert out.pop("COMPOSE_QUOTE_CHECK") == "ok#1"
     return out
 
 
@@ -46,6 +48,12 @@ def test_every_key_written_in_order_and_missing_ones_empty() -> None:
 def test_empty_required_value_fails(key: str) -> None:
     with pytest.raises(mod.EnvFileError, match=key):
         mod.render({**BASE, key: "  "})
+
+
+def test_trailing_newline_is_dropped() -> None:
+    assert parse(mod.render({**BASE, "TELEGRAM_BOT_TOKEN": "123:abc\r\n"}))[
+        "TELEGRAM_BOT_TOKEN"
+    ] == "123:abc"
 
 
 @pytest.mark.parametrize("bad", ["it's", "a\nb", "a\rb"])
@@ -91,5 +99,12 @@ def test_workflow_passes_every_key() -> None:
         assert f"          {key}: " in block, key
 
 
+@pytest.mark.skipif(shutil.which("git") is None, reason="needs git")
 def test_env_production_is_not_tracked() -> None:
-    assert not (ROOT / "deployment" / "docker" / ".env.production").exists()
+    result = subprocess.run(
+        ["git", "ls-files", "--error-unmatch", "deployment/docker/.env.production"],
+        cwd=ROOT, capture_output=True, check=False,
+    )
+    if b"not a git repository" in result.stderr:
+        pytest.skip("not a git checkout")
+    assert result.returncode != 0
