@@ -252,7 +252,7 @@ docker-compose restart db
 - **Never commit `.env` files** - they contain secrets
 - **Production `.env` comes from CI** - `deploy-caddy.yml` builds it from GitHub secrets with `scripts/write_env_file.py` (values single-quoted, file mode `0600`). A secret must not contain a single quote (`'`) or a line break, or end with a backslash, or the deploy stops. The file ends with a `COMPOSE_QUOTE_CHECK` canary line the deploy uses to check quoting. For a manual setup start from `.env.example` and run `chmod 600 .env`
 - **Docker Compose v2 is required on the server** - the deploy checks that quoted values are read literally (Compose v1 keeps the quotes) before it replaces `.env`
-- **`docker/.env.production` is gone from the repo** (YER-239) - it only ever held placeholders, so no secret needs rotating, but its old content (superuser email, server IP) stays in git history. Older deploys left a copy on the server; delete it by hand
+- **`docker/.env.production` is gone from the repo** (YER-239) - it only ever held placeholders, so no secret needs rotating, but its old content (superuser email, server IP) stays in git history. Older deploys left a copy on the server; the deploy now deletes it
 - **Use strong passwords** - generate with `openssl rand -base64 32`
 - **Keep system updated** - `apt update && apt upgrade`
 - **Limit SSH access** - use SSH keys only

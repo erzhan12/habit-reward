@@ -201,6 +201,8 @@ jobs:
             mkdir -p ${{ secrets.DEPLOY_PATH }}
             mkdir -p ${{ secrets.DEPLOY_PATH }}/data
             mkdir -p ${{ secrets.DEPLOY_PATH }}/staticfiles
+            # YER-239: placeholder copy shipped by older deploys; no longer in the repo.
+            rm -f ${{ secrets.DEPLOY_PATH }}/docker/.env.production
           SETUP
 
       - name: Copy deployment files to server
@@ -310,7 +312,9 @@ jobs:
             # transient network failures (defense-in-depth above docker's
             # internal layer retries).
             pull_attempts=0
-            until docker-compose --env-file .env -f docker/docker-compose.yml pull web; do
+            # Staged .env.new (already checked): the live .env may not exist yet
+            # on a first install, and the image name must come from the new values.
+            until docker-compose --env-file .env.new -f docker/docker-compose.yml pull web; do
               pull_attempts=$((pull_attempts + 1))
               if [ "$pull_attempts" -ge 3 ]; then
                 echo "ERROR: docker-compose pull web failed 3 times"; exit 1

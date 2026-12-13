@@ -151,6 +151,9 @@ def test_workflow_checks_staged_env_with_same_canary() -> None:
     assert "--env-file .env.new" in check
     # The staged file goes live only after the check and the image pull.
     assert check.index("config)") < check.index(" pull web") < check.index("mv -f .env.new .env")
+    # Before the swap the live .env may not exist (first install): use .env.new only.
+    before_mv = check[: check.index("mv -f .env.new .env")]
+    assert "--env-file .env " not in before_mv, "compose reads the live .env before the swap"
     copy = text[text.index("- name: Copy .env file to server"):]
     copy = copy[: copy.index("- name: Deploy containers with Caddy")]
     assert "mv -f" not in copy
