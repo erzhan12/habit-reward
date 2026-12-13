@@ -10,6 +10,11 @@ ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / "scripts" / "check_deploy_ssh_pin.sh"
 WORKFLOW = ROOT / ".github" / "workflows" / "deploy-caddy.yml"
 STRICT = '-o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$HOME/.ssh/known_hosts"'
+# The .env upload (YER-239): one ssh call, anchored on what follows its options.
+ENV_UPLOAD_TAIL = (
+    " ${{ secrets.SSH_USER }}@${{ secrets.SERVER_HOST }}"
+    ' "cd ${{ secrets.DEPLOY_PATH }} && umask 077'
+)
 
 pytestmark = pytest.mark.skipif(shutil.which("bash") is None, reason="needs bash")
 
@@ -56,8 +61,8 @@ def test_chained_ssh_keyscan_fails(tmp_path: Path) -> None:
     assert run_guard(path).returncode == 1
 
 
-def test_scp_without_strict_options_fails(tmp_path: Path) -> None:
-    path = variant(tmp_path, f"scp {STRICT} .env", "scp .env")
+def test_env_upload_without_strict_options_fails(tmp_path: Path) -> None:
+    path = variant(tmp_path, f"ssh {STRICT}{ENV_UPLOAD_TAIL}", f"ssh{ENV_UPLOAD_TAIL}")
     result = run_guard(path)
     assert result.returncode == 1
     assert "strict+pinned: 5" in result.stdout
@@ -153,8 +158,8 @@ def test_host_key_bound_in_only_one_job_fails(tmp_path: Path) -> None:
 def test_multiline_call_with_pinned_continuation_passes(tmp_path: Path) -> None:
     path = variant(
         tmp_path,
-        f"scp {STRICT} .env",
-        "scp \\\n            " + STRICT + " .env",
+        f"ssh {STRICT}{ENV_UPLOAD_TAIL}",
+        "ssh \\\n            " + STRICT + ENV_UPLOAD_TAIL,
     )
     result = run_guard(path)
     assert result.returncode == 0, result.stdout
@@ -164,8 +169,8 @@ def test_multiline_call_with_pinned_continuation_passes(tmp_path: Path) -> None:
 def test_multiline_call_without_pin_fails(tmp_path: Path) -> None:
     path = variant(
         tmp_path,
-        f"scp {STRICT} .env",
-        "scp \\\n            -o ConnectTimeout=30 .env",
+        f"ssh {STRICT}{ENV_UPLOAD_TAIL}",
+        "ssh \\\n            -o ConnectTimeout=30" + ENV_UPLOAD_TAIL,
     )
     assert run_guard(path).returncode == 1
 

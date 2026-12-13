@@ -156,8 +156,7 @@ deployment/
 ├── docker/                  # Docker configuration
 │   ├── Dockerfile
 │   ├── .dockerignore
-│   ├── docker-compose.yml
-│   └── .env.production
+│   └── docker-compose.yml
 │
 ├── caddy/                   # Reverse proxy (recommended)
 │   └── Caddyfile

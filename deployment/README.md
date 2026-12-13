@@ -9,8 +9,7 @@ deployment/
 ├── docker/                      # Docker configuration
 │   ├── Dockerfile               # Main application container definition
 │   ├── .dockerignore            # Build exclusions
-│   ├── docker-compose.yml       # Production (web + caddy)
-│   └── .env.production          # Example production environment file
+│   └── docker-compose.yml       # Production (web + caddy)
 │
 ├── caddy/                       # Reverse proxy (recommended)
 │   └── Caddyfile                # Automatic HTTPS + proxy rules
@@ -251,6 +250,7 @@ docker-compose restart db
 ## Security Notes
 
 - **Never commit `.env` files** - they contain secrets
+- **Production `.env` comes from CI** - `deploy-caddy.yml` builds it from GitHub secrets with `scripts/write_env_file.py` (values single-quoted, file mode `0600`); start a manual one from `.env.example` and run `chmod 600 .env`
 - **Use strong passwords** - generate with `openssl rand -base64 32`
 - **Keep system updated** - `apt update && apt upgrade`
 - **Limit SSH access** - use SSH keys only

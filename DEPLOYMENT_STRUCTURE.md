@@ -10,8 +10,7 @@ habit_reward/
 │   ├── docker/                          # Docker configuration
 │   │   ├── Dockerfile                   # Application container
 │   │   ├── .dockerignore                # Build exclusions
-│   │   ├── docker-compose.yml           # Caddy + app (production)
-│   │   └── .env.production              # Example production env file
+│   │   └── docker-compose.yml           # Caddy + app (production)
 │   │
 │   ├── caddy/                           # Reverse proxy (recommended)
 │   │   └── Caddyfile                    # Automatic HTTPS + proxy rules

@@ -43,6 +43,10 @@ uv.lock
 .env
 .env.local
 .env.bak
+# Real env files (e.g. .env.production) never go in git; only *.example templates.
+.env.*
+!.env.example
+!.env.*.example
 
 # IDE
 .vscode/

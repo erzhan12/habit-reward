@@ -1,0 +1,101 @@
+#!/usr/bin/env python3
+"""Write the production .env for docker-compose from environment variables (YER-239).
+
+The deploy workflow passes secrets through ``env:``, never through ``${{ }}``
+inside the script, so a value cannot break or inject into the shell. Each value
+is written single-quoted: docker-compose then takes it literally, so ``#``,
+``$`` and spaces (all possible in a Django secret key) survive intact. The
+file is created with mode 0600.
+
+Usage: python3 scripts/write_env_file.py <path>
+"""
+
+from __future__ import annotations
+
+import os
+import sys
+from collections.abc import Mapping
+from pathlib import Path
+
+# Order of keys in the written file. Every key is written, empty or not; an
+# empty value lets docker-compose.yml fall back to its ${VAR:-default}.
+KEYS: tuple[str, ...] = (
+    "SECRET_KEY",
+    "DEBUG",
+    "ALLOWED_HOSTS",
+    "CSRF_TRUSTED_ORIGINS",
+    "DATABASE_URL",
+    "TELEGRAM_BOT_TOKEN",
+    "TELEGRAM_WEBHOOK_URL",
+    "DJANGO_SUPERUSER_USERNAME",
+    "DJANGO_SUPERUSER_EMAIL",
+    "DJANGO_SUPERUSER_PASSWORD",
+    "DOCKER_REGISTRY",
+    "DOCKER_IMAGE_NAME",
+    "IMAGE_TAG",
+    "DOMAIN",
+    "LLM_PROVIDER",
+    "LLM_MODEL",
+    "LLM_API_KEY",
+    "LOG_LEVEL",
+    "SUPPORTED_LANGUAGES",
+    "STREAK_REDUCTION_RATE",
+    "MIN_NO_REWARD_PROBABILITY",
+)
+
+# The app cannot run without these, so fail the deploy before touching the server.
+REQUIRED: frozenset[str] = frozenset({"SECRET_KEY", "TELEGRAM_BOT_TOKEN"})
+
+
+class EnvFileError(ValueError):
+    """A value cannot be written safely, or a required one is missing."""
+
+
+def quote(key: str, value: str) -> str:
+    """Return ``value`` single-quoted for a docker-compose env file.
+
+    Single quotes are literal in compose's env file format and cannot be
+    escaped inside, so a value holding one (or a line break) is refused.
+    """
+    if "'" in value:
+        raise EnvFileError(f"{key} contains a single quote, which an env file cannot hold")
+    if "\n" in value or "\r" in value:
+        raise EnvFileError(f"{key} contains a line break")
+    return f"'{value}'"
+
+
+def render(env: Mapping[str, str]) -> str:
+    missing = sorted(k for k in REQUIRED if not env.get(k, "").strip())
+    if missing:
+        raise EnvFileError(f"required values are empty: {', '.join(missing)}")
+    lines = [f"{key}={quote(key, env.get(key, ''))}" for key in KEYS]
+    return "\n".join(lines) + "\n"
+
+
+def write(path: Path, content: str) -> None:
+    """Write ``content`` to ``path`` with mode 0600, replacing any old file."""
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.unlink(missing_ok=True)
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as fh:
+        fh.write(content)
+    os.chmod(tmp, 0o600)  # in case a umask or ACL widened it
+    os.replace(tmp, path)
+
+
+def main(argv: list[str]) -> int:
+    if len(argv) != 2:
+        print("usage: write_env_file.py <path>", file=sys.stderr)
+        return 2
+    try:
+        content = render(os.environ)
+    except EnvFileError as exc:
+        # Names the key only; never prints a value.
+        print(f"::error::{exc}", file=sys.stderr)
+        return 1
+    write(Path(argv[1]), content)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

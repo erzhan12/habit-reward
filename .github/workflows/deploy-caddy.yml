@@ -208,50 +208,40 @@ jobs:
           tar czf - -C deployment . | ssh -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$HOME/.ssh/known_hosts" ${{ secrets.SSH_USER }}@${{ secrets.SERVER_HOST }} \
             "cd ${{ secrets.DEPLOY_PATH }} && tar xzf -"
 
+      # YER-239: secrets reach the script via env (not ${{ }} in the script),
+      # each value is single-quoted so '#', '$' and spaces stay literal for
+      # docker-compose, and the file is 0600 on the runner and on the server.
       - name: Create .env file from secrets
-        run: |
-          cat > .env << EOF
-          # Django Configuration
-          SECRET_KEY=${{ secrets.DJANGO_SECRET_KEY }}
-          DEBUG=False
-          ALLOWED_HOSTS=${{ secrets.ALLOWED_HOSTS }}
-          CSRF_TRUSTED_ORIGINS=${{ secrets.CSRF_TRUSTED_ORIGINS }}
+        env:
+          SECRET_KEY: ${{ secrets.DJANGO_SECRET_KEY }}
+          DEBUG: "False"
+          ALLOWED_HOSTS: ${{ secrets.ALLOWED_HOSTS }}
+          CSRF_TRUSTED_ORIGINS: ${{ secrets.CSRF_TRUSTED_ORIGINS }}
+          DATABASE_URL: sqlite:////app/data/db.sqlite3
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_WEBHOOK_URL: ${{ secrets.TELEGRAM_WEBHOOK_URL }}
+          DJANGO_SUPERUSER_USERNAME: ${{ secrets.DJANGO_SUPERUSER_USERNAME }}
+          DJANGO_SUPERUSER_EMAIL: ${{ secrets.DJANGO_SUPERUSER_EMAIL }}
+          DJANGO_SUPERUSER_PASSWORD: ${{ secrets.DJANGO_SUPERUSER_PASSWORD }}
+          DOCKER_REGISTRY: ${{ env.REGISTRY }}
+          DOCKER_IMAGE_NAME: ${{ env.IMAGE_NAME }}
+          IMAGE_TAG: latest
+          DOMAIN: habitreward.org
+          LLM_PROVIDER: ${{ secrets.LLM_PROVIDER }}
+          LLM_MODEL: ${{ secrets.LLM_MODEL }}
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+          LOG_LEVEL: INFO
+          SUPPORTED_LANGUAGES: en,ru,kk
+          STREAK_REDUCTION_RATE: "2.0"
+          MIN_NO_REWARD_PROBABILITY: "10.0"
+        run: python3 scripts/write_env_file.py .env
 
-          # Database (SQLite for simplicity)
-          DATABASE_URL=sqlite:////app/data/db.sqlite3
-
-          # Telegram Bot
-          TELEGRAM_BOT_TOKEN=${{ secrets.TELEGRAM_BOT_TOKEN }}
-          TELEGRAM_WEBHOOK_URL=${{ secrets.TELEGRAM_WEBHOOK_URL }}
-
-          # Superuser (created on first run if not exists)
-          DJANGO_SUPERUSER_USERNAME=${{ secrets.DJANGO_SUPERUSER_USERNAME }}
-          DJANGO_SUPERUSER_EMAIL=${{ secrets.DJANGO_SUPERUSER_EMAIL }}
-          DJANGO_SUPERUSER_PASSWORD=${{ secrets.DJANGO_SUPERUSER_PASSWORD }}
-
-          # Docker Configuration
-          DOCKER_REGISTRY=${{ env.REGISTRY }}
-          DOCKER_IMAGE_NAME=${{ env.IMAGE_NAME }}
-          IMAGE_TAG=latest
-
-          # Domain
-          DOMAIN=habitreward.org
-
-          # Optional: LLM/AI Configuration
-          LLM_PROVIDER=${{ secrets.LLM_PROVIDER }}
-          LLM_MODEL=${{ secrets.LLM_MODEL }}
-          LLM_API_KEY=${{ secrets.LLM_API_KEY }}
-
-          # Application Settings
-          LOG_LEVEL=INFO
-          SUPPORTED_LANGUAGES=en,ru,kk
-          STREAK_REDUCTION_RATE=2.0
-          MIN_NO_REWARD_PROBABILITY=10.0
-          EOF
-
+      # Written under umask 077 to a temp name, then renamed: the file is never
+      # readable by others, and a pre-existing 0644 .env is replaced, not reused.
       - name: Copy .env file to server
         run: |
-          scp -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$HOME/.ssh/known_hosts" .env ${{ secrets.SSH_USER }}@${{ secrets.SERVER_HOST }}:${{ secrets.DEPLOY_PATH }}/.env
+          ssh -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$HOME/.ssh/known_hosts" ${{ secrets.SSH_USER }}@${{ secrets.SERVER_HOST }} "cd ${{ secrets.DEPLOY_PATH }} && umask 077 && cat > .env.new && chmod 600 .env.new && mv -f .env.new .env" < .env
+          rm -f .env
 
       - name: Deploy containers with Caddy
         run: |

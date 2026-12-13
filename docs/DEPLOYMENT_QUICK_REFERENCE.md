@@ -7,8 +7,7 @@ habit_reward/
 ├── deployment/
 │   ├── docker/
 │   │   ├── Dockerfile
-│   │   ├── docker-compose.yml      # Production (web + caddy)
-│   │   └── .env.production         # Example production env file
+│   │   └── docker-compose.yml      # Production (web + caddy)
 │   ├── caddy/
 │   │   └── Caddyfile               # Reverse proxy + automatic HTTPS
 │   └── scripts/
