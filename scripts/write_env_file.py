@@ -50,6 +50,13 @@ QUOTE_CHECK_LINE = "COMPOSE_QUOTE_CHECK='ok#1'"
 # The app cannot run without these, so fail the deploy before touching the server.
 REQUIRED: frozenset[str] = frozenset({"SECRET_KEY", "TELEGRAM_BOT_TOKEN"})
 
+# Empty is allowed (docker-compose.yml has a default), but probably a missing secret.
+WARN_IF_EMPTY: tuple[str, ...] = (
+    "ALLOWED_HOSTS",
+    "CSRF_TRUSTED_ORIGINS",
+    "DJANGO_SUPERUSER_PASSWORD",
+)
+
 
 class EnvFileError(ValueError):
     """A value cannot be written safely, or a required one is missing."""
@@ -62,7 +69,10 @@ def quote(key: str, value: str) -> str:
     escaped inside, so a value holding one (or a line break) is refused.
     """
     if "'" in value:
-        raise EnvFileError(f"{key} contains a single quote, which an env file cannot hold")
+        raise EnvFileError(
+            f"{key} contains a single quote ('), which the quoted .env cannot hold;"
+            f" set the {key} secret to a value without one"
+        )
     if "\n" in value or "\r" in value:
         raise EnvFileError(f"{key} contains a line break inside the value")
     return f"'{value}'"
@@ -76,6 +86,11 @@ def render(env: Mapping[str, str]) -> str:
         raise EnvFileError(f"required values are empty: {', '.join(missing)}")
     lines = [f"{key}={quote(key, values[key])}" for key in KEYS]
     return "\n".join([*lines, QUOTE_CHECK_LINE]) + "\n"
+
+
+def empty_warnings(env: Mapping[str, str]) -> list[str]:
+    """Keys from WARN_IF_EMPTY that are empty; names only, never values."""
+    return [key for key in WARN_IF_EMPTY if not env.get(key, "").strip()]
 
 
 def write(path: Path, content: str) -> None:
@@ -103,6 +118,8 @@ def main(argv: list[str]) -> int:
         # Names the key only; never prints a value.
         print(f"::error::{exc}", file=sys.stderr)
         return 1
+    for key in empty_warnings(os.environ):
+        print(f"::warning::{key} is empty; docker-compose.yml default applies", file=sys.stderr)
     write(Path(argv[1]), content)
     return 0
 

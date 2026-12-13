@@ -108,3 +108,38 @@ def test_env_production_is_not_tracked() -> None:
     if b"not a git repository" in result.stderr:
         pytest.skip("not a git checkout")
     assert result.returncode != 0
+
+
+def test_write_failure_leaves_no_tmp_and_reraises(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def boom(*_: object) -> None:
+        raise OSError("disk full")
+
+    monkeypatch.setattr(mod.os, "replace", boom)
+    with pytest.raises(OSError, match="disk full"):
+        mod.write(tmp_path / ".env", "X='1'\n")
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_empty_warnings_name_keys_only() -> None:
+    assert mod.empty_warnings({**BASE, "ALLOWED_HOSTS": "h"}) == [
+        "CSRF_TRUSTED_ORIGINS",
+        "DJANGO_SUPERUSER_PASSWORD",
+    ]
+
+
+def test_workflow_checks_staged_env_with_same_canary() -> None:
+    text = WORKFLOW.read_text()
+    canary = mod.QUOTE_CHECK_LINE.split("=", 1)[1].strip("'")
+    assert canary == "ok#1"
+    deploy = text[text.index("- name: Deploy containers with Caddy"):]
+    check = deploy[: deploy.index("Acquiring shared host deploy lock")]
+    assert "${COMPOSE_QUOTE_CHECK}" in check
+    assert f'grep -Eq "Q: \\"?{canary}\\"?$"' in check
+    assert "--env-file .env.new" in check
+    # The staged file goes live only after the check.
+    assert check.index("config)") < check.index("mv -f .env.new .env")
+    copy = text[text.index("- name: Copy .env file to server"):]
+    copy = copy[: copy.index("- name: Deploy containers with Caddy")]
+    assert "mv -f" not in copy
