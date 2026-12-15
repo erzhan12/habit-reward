@@ -60,7 +60,7 @@ Plan: `docs/features/0048_PLAN.md`. Branch `feature/0048-streak-chance-formula`.
 - [x] Dashboard: chance from stored snapshot if completed today, else `calculate_reward_chance(next_streak)`; drop `Nw ·` badge
 - [x] Bot: hide "No Reward Probability" setting, stale button answers with deprecation notice; weight prompt relabelled
 - [x] Docs: README, RULES.md, `.env*.example`, TEST_CASES
-- [ ] Deploy env files (`docker-compose.yml`, `.env.production`, `deploy-caddy.yml`) still set the removed vars: optional `chore`, harmless (only a DeprecationWarning)
+- [ ] Deploy env files (`docker-compose.yml`, `deploy-caddy.yml`; `.env.production` removed in YER-239) still set the removed vars: optional `chore`, harmless (only a DeprecationWarning)
 
 ## In progress: Feature 0048 PR B (streak freeze)
 

@@ -1,0 +1,159 @@
+"""Tests for scripts/write_env_file.py (YER-239: production .env, quoted, mode 0600)."""
+
+import importlib.util
+import os
+import re
+import shutil
+import stat
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[2]
+SCRIPT = ROOT / "scripts" / "write_env_file.py"
+WORKFLOW = ROOT / ".github" / "workflows" / "deploy-caddy.yml"
+
+spec = importlib.util.spec_from_file_location("write_env_file", SCRIPT)
+assert spec and spec.loader
+mod = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(mod)
+
+BASE = {"SECRET_KEY": "k", "TELEGRAM_BOT_TOKEN": "123:abc"}
+
+
+def parse(text: str) -> dict[str, str]:
+    out = {}
+    for line in text.splitlines():
+        key, _, value = line.partition("=")
+        assert value.startswith("'") and value.endswith("'"), line
+        out[key] = value[1:-1]
+    assert out.pop("COMPOSE_QUOTE_CHECK") == 'ok#1 $x y"z'
+    return out
+
+
+def test_special_characters_survive_single_quoted() -> None:
+    secret = "a#b $c%^&*(-_=+) d\"e\\f"
+    values = parse(mod.render({**BASE, "SECRET_KEY": secret}))
+    assert values["SECRET_KEY"] == secret
+
+
+def test_every_key_written_in_order_and_missing_ones_empty() -> None:
+    values = parse(mod.render(BASE))
+    assert list(values) == list(mod.KEYS)
+    assert values["LLM_API_KEY"] == ""
+
+
+@pytest.mark.parametrize("key", sorted(mod.REQUIRED))
+def test_empty_required_value_fails(key: str) -> None:
+    with pytest.raises(mod.EnvFileError, match=key):
+        mod.render({**BASE, key: "  "})
+
+
+def test_trailing_newline_is_dropped() -> None:
+    assert parse(mod.render({**BASE, "TELEGRAM_BOT_TOKEN": "123:abc\r\n"}))[
+        "TELEGRAM_BOT_TOKEN"
+    ] == "123:abc"
+
+
+@pytest.mark.parametrize("bad", ["it's", "a\nb", "a\rb", "ends\\"])
+def test_unwritable_value_fails_without_echoing_it(bad: str) -> None:
+    with pytest.raises(mod.EnvFileError) as exc:
+        mod.render({**BASE, "LLM_API_KEY": bad})
+    assert "LLM_API_KEY" in str(exc.value)
+    assert bad not in str(exc.value)
+
+
+@pytest.mark.skipif(os.name != "posix", reason="POSIX file modes")
+def test_cli_writes_mode_0600_and_replaces_wider_file(tmp_path: Path) -> None:
+    target = tmp_path / ".env"
+    target.write_text("old")
+    target.chmod(0o644)
+    env = {"PATH": os.environ.get("PATH", ""), **BASE}
+    result = subprocess.run(
+        [sys.executable, "-I", str(SCRIPT), str(target)],
+        env=env, capture_output=True, text=True, check=False,
+    )
+    assert result.returncode == 0, result.stderr
+    assert stat.S_IMODE(target.stat().st_mode) == 0o600
+    assert parse(target.read_text())["SECRET_KEY"] == "k"
+    assert not (tmp_path / ".env.tmp").exists()
+
+
+def test_cli_fails_on_missing_secret_without_writing(tmp_path: Path) -> None:
+    target = tmp_path / ".env"
+    result = subprocess.run(
+        [sys.executable, "-I", str(SCRIPT), str(target)],
+        env={"PATH": os.environ.get("PATH", "")}, capture_output=True, text=True, check=False,
+    )
+    assert result.returncode == 1
+    assert "SECRET_KEY" in result.stderr
+    assert not target.exists()
+
+
+def test_workflow_passes_every_key() -> None:
+    text = WORKFLOW.read_text()
+    block = text[text.index("- name: Create .env file from secrets"):]
+    block = block[: block.index("run: python3 scripts/write_env_file.py .env")]
+    for key in mod.KEYS:
+        assert f"          {key}: " in block, key
+
+
+@pytest.mark.skipif(shutil.which("git") is None, reason="needs git")
+def test_env_production_is_not_tracked() -> None:
+    result = subprocess.run(
+        ["git", "ls-files", "--error-unmatch", "deployment/docker/.env.production"],
+        cwd=ROOT, capture_output=True, check=False,
+    )
+    if b"not a git repository" in result.stderr:
+        pytest.skip("not a git checkout")
+    assert result.returncode != 0
+
+
+def test_write_failure_leaves_no_tmp_and_reraises(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def boom(*_: object) -> None:
+        raise OSError("disk full")
+
+    monkeypatch.setattr(mod.os, "replace", boom)
+    with pytest.raises(OSError, match="disk full"):
+        mod.write(tmp_path / ".env", "X='1'\n")
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_empty_warnings_name_keys_only() -> None:
+    assert mod.empty_warnings({**BASE, "ALLOWED_HOSTS": "h"}) == [
+        "CSRF_TRUSTED_ORIGINS",
+        "DJANGO_SUPERUSER_PASSWORD",
+    ]
+
+
+def test_workflow_checks_staged_env_with_same_canary() -> None:
+    text = WORKFLOW.read_text()
+    canary = mod.QUOTE_CHECK_LINE.split("=", 1)[1].strip("'")
+    assert canary == 'ok#1 $x y"z'
+    deploy = text[text.index("- name: Deploy containers with Caddy"):]
+    deploy = deploy[deploy.index("flock -w 900 9"):]  # check + mv happen under the lock
+    check = deploy[: deploy.index("up -d --no-deps --pull never web")]
+    assert "${COMPOSE_QUOTE_CHECK}" in check
+    # The workflow's ERE must accept how compose prints the canary ($ as $$,
+    # maybe double-quoted) and reject it when the single quotes leaked in.
+    ere = re.search(r"grep -Eq '([^']+)' <<< \"\$quote_out\"", check)
+    assert ere, "quote check grep not found"
+    pattern = re.compile(ere.group(1).replace("[[:space:]]", r"\s"))
+    printed = canary.replace("$", "$$")
+    escaped = printed.replace('"', '\\"')
+    assert pattern.search(f"      Q: {printed}")
+    assert pattern.search(f'      Q: "{escaped}"')
+    assert not pattern.search(f"      Q: '{printed}'")
+    assert "--env-file .env.new" in check
+    # The staged file goes live only after the check and the image pull.
+    assert check.index("config)") < check.index(" pull web") < check.index("mv -f .env.new .env")
+    # Before the swap the live .env may not exist (first install): use .env.new only.
+    before_mv = check[: check.index("mv -f .env.new .env")]
+    assert "--env-file .env " not in before_mv, "compose reads the live .env before the swap"
+    copy = text[text.index("- name: Copy .env file to server"):]
+    copy = copy[: copy.index("- name: Deploy containers with Caddy")]
+    assert "mv -f" not in copy
