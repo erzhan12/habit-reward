@@ -162,7 +162,7 @@ All environment variables should be defined in a `.env` file. The location depen
 3. Use `--env-file` flag to specify the `.env` file path
 
 **Required variables:**
-- `SECRET_KEY` (generate with: `python3 -c "from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())"`)
+- `SECRET_KEY` (generate with: `python3 -c "from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())"`). Required and must be strong: 50+ characters, not a placeholder, not `django-insecure-...`. The app refuses to start otherwise, and the deploy stops at "Create .env file from secrets" if the `DJANGO_SECRET_KEY` GitHub secret is weak. Rotating the key logs everyone out once.
 - `DATABASE_URL` (production default: `sqlite:////app/data/db.sqlite3`)
 - `ALLOWED_HOSTS`, `CSRF_TRUSTED_ORIGINS`
 - `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_URL`

@@ -24,8 +24,9 @@ env = environ.Env(
 )
 
 # Read .env file if it exists, unless PYTEST_RUNNING is set (only the
-# subprocess tests in tests/test_settings_fail_closed.py set it; a normal
-# pytest run reads .env, and settings_test.py's setdefault values lose to it).
+# subprocess tests in tests/test_settings_fail_closed.py set it). read_env
+# only fills variables that are not set yet, so precedence is: process env,
+# then settings_test.py's defaults (tests only), then .env.
 env_file = BASE_DIR / '.env'
 if env_file.exists() and not os.environ.get('PYTEST_RUNNING'):
     environ.Env.read_env(str(env_file))
@@ -46,13 +47,15 @@ if _secret_key_problem:
         'Generate one with: python -c "from django.core.management.utils '
         'import get_random_secret_key; print(get_random_secret_key())"'
     )
-    if not SECRET_KEY.strip() or not DEBUG:
+    if not SECRET_KEY or not DEBUG:
         raise ImproperlyConfigured(f'{_secret_key_problem}. {_hint}')
     warnings.warn(
         f'{_secret_key_problem}; allowed only because DEBUG=True. {_hint}',
         RuntimeWarning,
         stacklevel=1,
     )
+    del _hint
+del _secret_key_problem
 
 # Base allowed hosts (can be extended by NGROK_URL)
 ALLOWED_HOSTS_BASE = env.list('ALLOWED_HOSTS', default=['localhost', '127.0.0.1', '[::1]'])

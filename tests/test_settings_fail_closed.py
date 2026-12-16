@@ -65,6 +65,40 @@ def test_weak_secret_key_refused_without_debug() -> None:
     assert weak not in result.stderr
 
 
+def test_dollar_prefixed_key_is_used_verbatim() -> None:
+    """env() would read a leading '$' as a variable reference; settings must not."""
+    key = "$" + "abcdefghij" * 5
+    probe = "import src.habit_reward_project.settings as s; print(s.SECRET_KEY == %r)" % key
+    result = subprocess.run(
+        [sys.executable, "-c", probe],
+        cwd=ROOT,
+        env={
+            **{k: v for k, v in os.environ.items() if k not in {"DEBUG", "DATABASE_URL"}},
+            "PYTEST_RUNNING": "1",
+            "SECRET_KEY": key,
+        },
+        capture_output=True, text=True, check=False,
+    )
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.strip() == "True"
+
+
+INSECURE_DEV_KEY = "django-insecure-" + "a1b2c3d4e5" * 5
+
+
+def test_insecure_dev_key_warns_with_debug() -> None:
+    result = run_settings(SECRET_KEY=INSECURE_DEV_KEY, DEBUG="True")
+    assert result.returncode == 0, result.stderr
+    assert "RuntimeWarning" in result.stderr
+
+
+def test_insecure_dev_key_refused_without_debug() -> None:
+    result = run_settings(SECRET_KEY=INSECURE_DEV_KEY)
+    assert result.returncode != 0
+    assert "ImproperlyConfigured" in result.stderr
+    assert INSECURE_DEV_KEY not in result.stderr
+
+
 def test_key_from_dotenv_file_is_used(tmp_path: Path) -> None:
     """Local dev and the container read SECRET_KEY from .env, not the process env."""
     project = tmp_path / "proj"
