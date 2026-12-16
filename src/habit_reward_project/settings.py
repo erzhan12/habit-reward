@@ -35,6 +35,8 @@ DEBUG = env('DEBUG')
 # YER-240: refuse to start without a SECRET_KEY. A weak one (short, a
 # placeholder, or 'django-insecure-...') is refused too, unless DEBUG=True
 # was set explicitly for local development, where it only warns.
+# Read raw from os.environ (read_env above has loaded .env into it): env()
+# would treat a key starting with '$' as a reference to another variable.
 SECRET_KEY = os.environ.get('SECRET_KEY', '')
 _secret_key_problem = secret_key_problem(SECRET_KEY)
 if _secret_key_problem:

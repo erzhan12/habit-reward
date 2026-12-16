@@ -21,7 +21,7 @@ These are non-obvious conventions that can't be inferred from code alone.
 **Themes**: 11 theme personalities. Config in `frontend/src/themes/index.js`, applied via `useTheme.js` composable.
 
 ## Environment Variables
-- `DJANGO_SECRET_KEY`, `DATABASE_PATH`, `DEBUG`
+- `SECRET_KEY` (required, strong unless `DEBUG=True`; the GitHub secret is named `DJANGO_SECRET_KEY`), `DATABASE_PATH`, `DEBUG` (default `False`)
 - `TELEGRAM_BOT_TOKEN`, `LLM_API_KEY`
 - `API_SECRET_KEY`, `API_ACCESS_TOKEN_EXPIRE_MINUTES`, `API_REFRESH_TOKEN_EXPIRE_DAYS`
 - See `RULES.md` for full documentation

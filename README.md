@@ -65,7 +65,9 @@ habit_reward/
 4. **Configure environment variables**
    ```bash
    cp .env.example .env
-   # Edit .env with your credentials
+   # Edit .env with your credentials. SECRET_KEY is required: the app refuses
+   # to start without it. For local development also set DEBUG=True (the
+   # default is False, and with it a weak SECRET_KEY is refused too).
    ```
 
 5. **Set up database**

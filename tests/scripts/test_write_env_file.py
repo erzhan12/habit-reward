@@ -58,6 +58,7 @@ def test_empty_required_value_fails(key: str) -> None:
         "short-key",
         "django-insecure-" + "a1b2c3d4e5" * 5,
         "your-very-secret-key-at-least-50-characters-long-change-this",
+        "your-secret-key-generate-with-python-django-command",
         "ab" * 30,
     ],
 )

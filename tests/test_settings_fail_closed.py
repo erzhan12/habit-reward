@@ -5,13 +5,19 @@ values are read once at import time.
 """
 
 import os
+import shutil
 import subprocess
 import sys
 from pathlib import Path
 
 import pytest
 
-from src.habit_reward_project.secret_key import secret_key_problem
+from src.habit_reward_project.secret_key import (
+    KNOWN_PLACEHOLDERS,
+    MIN_LENGTH,
+    PLACEHOLDER_MARKERS,
+    secret_key_problem,
+)
 
 ROOT = Path(__file__).resolve().parents[1]
 STRONG_KEY = "k3y-" + "abcdefghij" * 5
@@ -48,20 +54,38 @@ def test_missing_secret_key_refuses_to_start(debug: str) -> None:
     assert "SECRET_KEY is not set" in result.stderr
 
 
-@pytest.mark.parametrize(
-    "weak",
-    [
-        "tiny-kq7",
-        "django-insecure-" + "a1b2c3d4e5" * 5,
-        "your-very-secret-key-at-least-50-characters-long-change-this",
-        "ab" * 30,
-    ],
-)
-def test_weak_secret_key_refused_without_debug(weak: str) -> None:
+def test_weak_secret_key_refused_without_debug() -> None:
+    weak = "tiny-kq7"
     result = run_settings(SECRET_KEY=weak)
     assert result.returncode != 0
     assert "ImproperlyConfigured" in result.stderr
     assert weak not in result.stderr
+
+
+def test_key_from_dotenv_file_is_used(tmp_path: Path) -> None:
+    """Local dev and the container read SECRET_KEY from .env, not the process env."""
+    project = tmp_path / "proj"
+    shutil.copytree(ROOT / "src" / "habit_reward_project", project / "src" / "habit_reward_project")
+    (project / "src" / "__init__.py").write_text("")
+    (project / ".env").write_text(f"SECRET_KEY={STRONG_KEY}\n")
+    result = subprocess.run(
+        [sys.executable, "-c", PROBE],
+        cwd=project, env={"PATH": os.environ.get("PATH", "")},
+        capture_output=True, text=True, check=False,
+    )
+    assert result.returncode == 0, result.stderr
+    assert "DEBUG False" in result.stdout
+    assert "KEY_OK True" in result.stdout
+
+
+def test_settings_test_imports_without_env() -> None:
+    result = subprocess.run(
+        [sys.executable, "-c", "import src.habit_reward_project.settings_test as s; print(s.DEBUG)"],
+        cwd=ROOT, env={"PATH": os.environ.get("PATH", ""), "PYTEST_RUNNING": "1"},
+        capture_output=True, text=True, check=False,
+    )
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.strip() == "True"
 
 
 def test_weak_secret_key_only_warns_with_explicit_debug() -> None:
@@ -75,3 +99,44 @@ def test_secret_key_problem_accepts_generated_key() -> None:
     from django.core.management.utils import get_random_secret_key
 
     assert secret_key_problem(get_random_secret_key()) is None
+
+
+@pytest.mark.parametrize("value", [None, "", "   "])
+def test_secret_key_problem_unset(value: str | None) -> None:
+    assert secret_key_problem(value) == "SECRET_KEY is not set"
+
+
+def test_secret_key_problem_length_boundary() -> None:
+    assert "shorter" in secret_key_problem("abcdefghij" * 4 + "abcdefghi")  # 49
+    assert secret_key_problem("abcdefghij" * 5) is None  # 50
+
+
+def test_secret_key_problem_padding_does_not_count() -> None:
+    assert "shorter" in secret_key_problem("abcdefghij" + " " * 60)
+
+
+def test_secret_key_problem_unique_characters_boundary() -> None:
+    assert "unique" in secret_key_problem("abcd" * 15)
+    assert secret_key_problem("abcde" * 12) is None
+
+
+def test_secret_key_problem_insecure_prefix() -> None:
+    assert "django-insecure-" in secret_key_problem("django-insecure-" + "a1b2c3d4e5" * 5)
+
+
+@pytest.mark.parametrize("placeholder", sorted(KNOWN_PLACEHOLDERS))
+def test_secret_key_problem_known_placeholders(placeholder: str) -> None:
+    assert secret_key_problem(placeholder) is not None
+
+
+@pytest.mark.parametrize("marker", PLACEHOLDER_MARKERS)
+def test_secret_key_problem_markers_any_case(marker: str) -> None:
+    padded = "q7w8e9r0t1" * (MIN_LENGTH // 10) + marker.upper()
+    assert secret_key_problem(padded) == "SECRET_KEY is a placeholder value"
+
+
+def test_secret_key_problem_rejects_shipped_example_values() -> None:
+    for name in (".env.example", ".env.caddy.example"):
+        for line in (ROOT / name).read_text().splitlines():
+            if line.startswith("SECRET_KEY="):
+                assert secret_key_problem(line.split("=", 1)[1]) is not None, name

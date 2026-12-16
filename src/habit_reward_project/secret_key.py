@@ -18,9 +18,18 @@ KNOWN_PLACEHOLDERS: frozenset[str] = frozenset(
         "your-very-secret-key-at-least-50-characters-long-change-this",
         "django-insecure-development-key-CHANGE-IN-PRODUCTION",
         "test-secret-key-for-ci",
+        "your-secret-key-generate-with-python-django-command",
     }
 )
-PLACEHOLDER_MARKERS: tuple[str, ...] = ("change-this", "change-in-production", "changeme")
+# Matched case-insensitively anywhere in the key (docs use several variants).
+PLACEHOLDER_MARKERS: tuple[str, ...] = (
+    "change-this",
+    "change-in-production",
+    "changeme",
+    "your-secret-key",
+    "secret-key-here",
+    "generate-with",
+)
 
 
 def secret_key_problem(value: str | None) -> str | None:
@@ -30,6 +39,8 @@ def secret_key_problem(value: str | None) -> str | None:
     """
     if value is None or not value.strip():
         return "SECRET_KEY is not set"
+    # Judge the key without padding, so spaces cannot make a short key "long".
+    value = value.strip()
     lowered = value.lower()
     if value in KNOWN_PLACEHOLDERS or any(m in lowered for m in PLACEHOLDER_MARKERS):
         return "SECRET_KEY is a placeholder value"

@@ -23,7 +23,8 @@ def _load_secret_key_rules():
     """Load the SECRET_KEY rules settings.py uses, by path (stdlib only, no deps)."""
     path = Path(__file__).resolve().parents[1] / "src" / "habit_reward_project" / "secret_key.py"
     spec = importlib.util.spec_from_file_location("habit_reward_secret_key", path)
-    assert spec and spec.loader
+    if spec is None or spec.loader is None or not path.is_file():
+        raise SystemExit(f"::error::cannot load SECRET_KEY rules from {path}")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
