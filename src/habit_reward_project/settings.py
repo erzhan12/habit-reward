@@ -23,7 +23,9 @@ env = environ.Env(
     DATABASE_URL=(str, f'sqlite:///{BASE_DIR}/db.sqlite3'),
 )
 
-# Read .env file if it exists (skip during pytest to use test database)
+# Read .env file if it exists, unless PYTEST_RUNNING is set (only the
+# subprocess tests in tests/test_settings_fail_closed.py set it; a normal
+# pytest run reads .env, and settings_test.py's setdefault values lose to it).
 env_file = BASE_DIR / '.env'
 if env_file.exists() and not os.environ.get('PYTEST_RUNNING'):
     environ.Env.read_env(str(env_file))
@@ -37,7 +39,7 @@ DEBUG = env('DEBUG')
 # was set explicitly for local development, where it only warns.
 # Read raw from os.environ (read_env above has loaded .env into it): env()
 # would treat a key starting with '$' as a reference to another variable.
-SECRET_KEY = os.environ.get('SECRET_KEY', '')
+SECRET_KEY = os.environ.get('SECRET_KEY', '').strip()
 _secret_key_problem = secret_key_problem(SECRET_KEY)
 if _secret_key_problem:
     _hint = (

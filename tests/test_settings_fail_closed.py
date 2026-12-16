@@ -28,8 +28,10 @@ PROBE = (
 
 
 def run_settings(**env: str) -> subprocess.CompletedProcess[str]:
+    # Inherit the environment (HOME, VIRTUAL_ENV, ...) minus what is under test.
+    drop = {"SECRET_KEY", "DEBUG", "DATABASE_URL"}
     base = {
-        "PATH": os.environ.get("PATH", ""),
+        **{k: v for k, v in os.environ.items() if k not in drop},
         # Do not read a developer's local .env (settings.py skips it under pytest).
         "PYTEST_RUNNING": "1",
     }
@@ -47,8 +49,9 @@ def test_debug_defaults_to_false_with_strong_key() -> None:
 
 
 @pytest.mark.parametrize("debug", ["False", "True"])
-def test_missing_secret_key_refuses_to_start(debug: str) -> None:
-    result = run_settings(DEBUG=debug)
+@pytest.mark.parametrize("key", [None, "   "])
+def test_missing_secret_key_refuses_to_start(debug: str, key: str | None) -> None:
+    result = run_settings(DEBUG=debug, **({} if key is None else {"SECRET_KEY": key}))
     assert result.returncode != 0
     assert "ImproperlyConfigured" in result.stderr
     assert "SECRET_KEY is not set" in result.stderr
@@ -70,7 +73,8 @@ def test_key_from_dotenv_file_is_used(tmp_path: Path) -> None:
     (project / ".env").write_text(f"SECRET_KEY={STRONG_KEY}\n")
     result = subprocess.run(
         [sys.executable, "-c", PROBE],
-        cwd=project, env={"PATH": os.environ.get("PATH", "")},
+        cwd=project,
+        env={k: v for k, v in os.environ.items() if k not in {"SECRET_KEY", "DEBUG", "PYTEST_RUNNING"}},
         capture_output=True, text=True, check=False,
     )
     assert result.returncode == 0, result.stderr
@@ -81,7 +85,11 @@ def test_key_from_dotenv_file_is_used(tmp_path: Path) -> None:
 def test_settings_test_imports_without_env() -> None:
     result = subprocess.run(
         [sys.executable, "-c", "import src.habit_reward_project.settings_test as s; print(s.DEBUG)"],
-        cwd=ROOT, env={"PATH": os.environ.get("PATH", ""), "PYTEST_RUNNING": "1"},
+        cwd=ROOT,
+        env={
+            **{k: v for k, v in os.environ.items() if k not in {"SECRET_KEY", "DEBUG"}},
+            "PYTEST_RUNNING": "1",
+        },
         capture_output=True, text=True, check=False,
     )
     assert result.returncode == 0, result.stderr
