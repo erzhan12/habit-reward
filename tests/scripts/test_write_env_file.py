@@ -174,3 +174,15 @@ def test_workflow_checks_staged_env_with_same_canary() -> None:
     copy = text[text.index("- name: Copy .env file to server"):]
     copy = copy[: copy.index("- name: Deploy containers with Caddy")]
     assert "mv -f" not in copy
+
+
+def test_missing_rules_file_exits_with_error(tmp_path: Path) -> None:
+    with pytest.raises(SystemExit, match="::error::.*not found"):
+        mod._load_secret_key_rules(tmp_path / "secret_key.py")
+
+
+def test_broken_rules_file_exits_with_error(tmp_path: Path) -> None:
+    broken = tmp_path / "secret_key.py"
+    broken.write_text("raise RuntimeError('boom')\n")
+    with pytest.raises(SystemExit, match="::error::.*boom"):
+        mod._load_secret_key_rules(broken)

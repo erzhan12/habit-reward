@@ -168,7 +168,7 @@ def test_secret_key_problem_insecure_prefix() -> None:
 
 @pytest.mark.parametrize("placeholder", sorted(KNOWN_PLACEHOLDERS))
 def test_secret_key_problem_known_placeholders(placeholder: str) -> None:
-    assert secret_key_problem(placeholder) is not None
+    assert secret_key_problem(placeholder) == "SECRET_KEY is a placeholder value"
 
 
 @pytest.mark.parametrize("marker", PLACEHOLDER_MARKERS)

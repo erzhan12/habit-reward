@@ -12,7 +12,8 @@ MIN_UNIQUE_CHARACTERS = 5
 INSECURE_PREFIX = "django-insecure-"
 
 # Placeholders that shipped in this repository's examples, CI and old defaults.
-# Some are long enough to pass the length rule, so they are refused by name.
+# Most also match a marker below; listing them exactly is defence in depth in
+# case a marker is ever relaxed.
 KNOWN_PLACEHOLDERS: frozenset[str] = frozenset(
     {
         "your-very-secret-key-at-least-50-characters-long-change-this",

@@ -19,14 +19,20 @@ from collections.abc import Mapping
 from pathlib import Path
 
 
-def _load_secret_key_rules():
+def _load_secret_key_rules(path: Path | None = None):
     """Load the SECRET_KEY rules settings.py uses, by path (stdlib only, no deps)."""
-    path = Path(__file__).resolve().parents[1] / "src" / "habit_reward_project" / "secret_key.py"
+    if path is None:
+        path = Path(__file__).resolve().parents[1] / "src" / "habit_reward_project" / "secret_key.py"
+    if not path.is_file():
+        raise SystemExit(f"::error::cannot load SECRET_KEY rules: {path} not found")
     spec = importlib.util.spec_from_file_location("habit_reward_secret_key", path)
-    if spec is None or spec.loader is None or not path.is_file():
+    if spec is None or spec.loader is None:
         raise SystemExit(f"::error::cannot load SECRET_KEY rules from {path}")
     module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
+    try:
+        spec.loader.exec_module(module)
+    except Exception as exc:
+        raise SystemExit(f"::error::cannot load SECRET_KEY rules from {path}: {exc}") from exc
     return module
 
 
