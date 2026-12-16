@@ -20,8 +20,8 @@ jobs:
     name: Backend (ruff + pytest)
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    # SECRET_KEY and DEBUG for tests come from settings_test.py (YER-240).
     env:
-      SECRET_KEY: test-secret-key-for-ci
       TELEGRAM_BOT_TOKEN: test-token-not-real
       CI: "true"
 

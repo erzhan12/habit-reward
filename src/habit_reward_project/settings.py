@@ -8,15 +8,19 @@ import os
 import warnings
 from pathlib import Path
 import environ
+from django.core.exceptions import ImproperlyConfigured
+
+from .secret_key import secret_key_problem
 
 # Build paths inside the project
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 
 # Initialize environment variables
 env = environ.Env(
-    DEBUG=(bool, True),
+    # YER-240: fail closed. DEBUG is off unless the environment turns it on,
+    # and SECRET_KEY has no default (see the check below).
+    DEBUG=(bool, False),
     DATABASE_URL=(str, f'sqlite:///{BASE_DIR}/db.sqlite3'),
-    SECRET_KEY=(str, 'django-insecure-development-key-CHANGE-IN-PRODUCTION'),
 )
 
 # Read .env file if it exists (skip during pytest to use test database)
@@ -24,11 +28,27 @@ env_file = BASE_DIR / '.env'
 if env_file.exists() and not os.environ.get('PYTEST_RUNNING'):
     environ.Env.read_env(str(env_file))
 
-# SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = env('SECRET_KEY')
-
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = env('DEBUG')
+
+# SECURITY WARNING: keep the secret key used in production secret!
+# YER-240: refuse to start without a SECRET_KEY. A weak one (short, a
+# placeholder, or 'django-insecure-...') is refused too, unless DEBUG=True
+# was set explicitly for local development, where it only warns.
+SECRET_KEY = os.environ.get('SECRET_KEY', '')
+_secret_key_problem = secret_key_problem(SECRET_KEY)
+if _secret_key_problem:
+    _hint = (
+        'Generate one with: python -c "from django.core.management.utils '
+        'import get_random_secret_key; print(get_random_secret_key())"'
+    )
+    if not SECRET_KEY.strip() or not DEBUG:
+        raise ImproperlyConfigured(f'{_secret_key_problem}. {_hint}')
+    warnings.warn(
+        f'{_secret_key_problem}; allowed only because DEBUG=True. {_hint}',
+        RuntimeWarning,
+        stacklevel=1,
+    )
 
 # Base allowed hosts (can be extended by NGROK_URL)
 ALLOWED_HOSTS_BASE = env.list('ALLOWED_HOSTS', default=['localhost', '127.0.0.1', '[::1]'])

@@ -1,6 +1,14 @@
 """Test settings for habit_reward_project - uses SQLite instead of PostgreSQL."""
 
-from .settings import *  # noqa: F403
+import os
+
+# YER-240: settings.py fails closed (DEBUG off, no SECRET_KEY default). Tests
+# keep the old behaviour without any env setup: DEBUG on at import time (dev
+# URLs, Vite dev mode) and a fixed, test-only key. Real env values still win.
+os.environ.setdefault('DEBUG', 'True')
+os.environ.setdefault('SECRET_KEY', 'test-only-not-secret-' + 'x' * 40)
+
+from .settings import *  # noqa: E402, F403
 
 # Override database to use SQLite for tests
 DATABASES = {
