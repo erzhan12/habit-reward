@@ -70,7 +70,8 @@ jobs:
       - name: Run Django migrations
         run: python manage.py migrate --noinput
         env:
-          SECRET_KEY: test-secret-key-for-ci
+          # Dummy but strong (YER-240): settings.py refuses weak keys.
+          SECRET_KEY: ci-only-dummy-key-not-secret-0123456789abcdefghijklmnop
           DATABASE_URL: sqlite:///test.db
           TELEGRAM_BOT_TOKEN: test-token-not-real
           DEBUG: "True"
@@ -78,7 +79,8 @@ jobs:
       - name: Run tests
         run: pytest tests/ -v -m "not local_only"
         env:
-          SECRET_KEY: test-secret-key-for-ci
+          # Dummy but strong (YER-240): settings.py refuses weak keys.
+          SECRET_KEY: ci-only-dummy-key-not-secret-0123456789abcdefghijklmnop
           DATABASE_URL: sqlite:///test.db
           TELEGRAM_BOT_TOKEN: test-token-not-real
           DEBUG: "True"

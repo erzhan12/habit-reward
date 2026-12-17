@@ -12,10 +12,31 @@ Usage: python3 scripts/write_env_file.py <path>
 
 from __future__ import annotations
 
+import importlib.util
 import os
 import sys
 from collections.abc import Mapping
 from pathlib import Path
+
+
+def _load_secret_key_rules(path: Path | None = None):
+    """Load the SECRET_KEY rules settings.py uses, by path (stdlib only, no deps)."""
+    if path is None:
+        path = Path(__file__).resolve().parents[1] / "src" / "habit_reward_project" / "secret_key.py"
+    if not path.is_file():
+        raise SystemExit(f"::error::cannot load SECRET_KEY rules: {path} not found")
+    spec = importlib.util.spec_from_file_location("habit_reward_secret_key", path)
+    if spec is None or spec.loader is None:
+        raise SystemExit(f"::error::cannot load SECRET_KEY rules from {path}")
+    module = importlib.util.module_from_spec(spec)
+    try:
+        spec.loader.exec_module(module)
+    except Exception as exc:
+        raise SystemExit(f"::error::cannot load SECRET_KEY rules from {path}: {exc}") from exc
+    return module
+
+
+secret_key_problem = _load_secret_key_rules().secret_key_problem
 
 # Order of keys in the written file. Every key is written, empty or not; an
 # empty value lets docker-compose.yml fall back to its ${VAR:-default}.
@@ -90,6 +111,13 @@ def render(env: Mapping[str, str]) -> str:
     missing = sorted(k for k in REQUIRED if not values[k].strip())
     if missing:
         raise EnvFileError(f"required values are empty: {', '.join(missing)}")
+    # YER-240: settings.py refuses a weak key when DEBUG is off, so the app
+    # would not start. Fail here, before the server is touched.
+    problem = secret_key_problem(values["SECRET_KEY"])
+    if problem:
+        raise EnvFileError(
+            f"{problem}; set the DJANGO_SECRET_KEY secret to a strong key (50+ characters)"
+        )
     lines = [f"{key}={quote(key, values[key])}" for key in KEYS]
     return "\n".join([*lines, QUOTE_CHECK_LINE]) + "\n"
 

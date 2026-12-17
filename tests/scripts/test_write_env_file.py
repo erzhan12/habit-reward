@@ -20,7 +20,8 @@ assert spec and spec.loader
 mod = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(mod)
 
-BASE = {"SECRET_KEY": "k", "TELEGRAM_BOT_TOKEN": "123:abc"}
+STRONG_KEY = "k3y-" + "abcdefghij" * 5
+BASE = {"SECRET_KEY": STRONG_KEY, "TELEGRAM_BOT_TOKEN": "123:abc"}
 
 
 def parse(text: str) -> dict[str, str]:
@@ -34,7 +35,7 @@ def parse(text: str) -> dict[str, str]:
 
 
 def test_special_characters_survive_single_quoted() -> None:
-    secret = "a#b $c%^&*(-_=+) d\"e\\f"
+    secret = "a#b $c%^&*(-_=+) d\"e\\f" + "x" * 40
     values = parse(mod.render({**BASE, "SECRET_KEY": secret}))
     assert values["SECRET_KEY"] == secret
 
@@ -49,6 +50,22 @@ def test_every_key_written_in_order_and_missing_ones_empty() -> None:
 def test_empty_required_value_fails(key: str) -> None:
     with pytest.raises(mod.EnvFileError, match=key):
         mod.render({**BASE, key: "  "})
+
+
+@pytest.mark.parametrize(
+    "weak",
+    [
+        "short-key",
+        "django-insecure-" + "a1b2c3d4e5" * 5,
+        "your-very-secret-key-at-least-50-characters-long-change-this",
+        "your-secret-key-generate-with-python-django-command",
+        "ab" * 30,
+    ],
+)
+def test_weak_secret_key_fails_without_echoing_it(weak: str) -> None:
+    with pytest.raises(mod.EnvFileError, match="SECRET_KEY") as exc:
+        mod.render({**BASE, "SECRET_KEY": weak})
+    assert weak not in str(exc.value)
 
 
 def test_trailing_newline_is_dropped() -> None:
@@ -77,7 +94,7 @@ def test_cli_writes_mode_0600_and_replaces_wider_file(tmp_path: Path) -> None:
     )
     assert result.returncode == 0, result.stderr
     assert stat.S_IMODE(target.stat().st_mode) == 0o600
-    assert parse(target.read_text())["SECRET_KEY"] == "k"
+    assert parse(target.read_text())["SECRET_KEY"] == STRONG_KEY
     assert not (tmp_path / ".env.tmp").exists()
 
 
@@ -157,3 +174,15 @@ def test_workflow_checks_staged_env_with_same_canary() -> None:
     copy = text[text.index("- name: Copy .env file to server"):]
     copy = copy[: copy.index("- name: Deploy containers with Caddy")]
     assert "mv -f" not in copy
+
+
+def test_missing_rules_file_exits_with_error(tmp_path: Path) -> None:
+    with pytest.raises(SystemExit, match="::error::.*not found"):
+        mod._load_secret_key_rules(tmp_path / "secret_key.py")
+
+
+def test_broken_rules_file_exits_with_error(tmp_path: Path) -> None:
+    broken = tmp_path / "secret_key.py"
+    broken.write_text("raise RuntimeError('boom')\n")
+    with pytest.raises(SystemExit, match="::error::.*boom"):
+        mod._load_secret_key_rules(broken)

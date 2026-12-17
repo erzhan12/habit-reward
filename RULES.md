@@ -503,6 +503,8 @@ Standardized: `{"error": {"code": "ERROR_CODE", "message": "...", "details": {}}
 
 `API_SECRET_KEY`, `API_ACCESS_TOKEN_EXPIRE_MINUTES=15`, `API_REFRESH_TOKEN_EXPIRE_DAYS=7`, `API_ALGORITHM=HS256`, `API_CORS_ORIGINS`.
 
+Django settings fail closed (YER-240): `DEBUG` defaults to `False`, and `SECRET_KEY` is required. A weak key (under 50 chars, under 5 unique chars, `django-insecure-...`, or a placeholder) is refused at startup and by `scripts/write_env_file.py`; it only warns when `DEBUG=True` is set explicitly. Rules: `src/habit_reward_project/secret_key.py`. Tests get both from `settings_test.py`.
+
 ### API Test Script
 
 `scripts/test_api.sh`: 70+ assertions, multi-user isolation, error scenarios. Run with `./scripts/test_api.sh`.
