@@ -56,18 +56,6 @@ uv run python scripts/set_webhook.py --delete     # Delete webhook
 ./scripts/start_webhook_dev.sh
 ```
 
-### 3. **`scripts/test_webhook.py`** - Endpoint Tester
-   - ✅ Three-stage testing
-   - ✅ ngrok tunnel detection
-   - ✅ Response validation
-   - ✅ Connection diagnostics
-
-**Usage:**
-```bash
-uv run python scripts/test_webhook.py                          # Test localhost
-uv run python scripts/test_webhook.py https://your-ngrok-url  # Test specific URL
-```
-
 ---
 
 ## 🚀 Quick Start Workflow
@@ -98,8 +86,6 @@ make api
 # Terminal 3: Set webhook
 uv run python scripts/set_webhook.py
 
-# Terminal 3: Test endpoint (optional)
-uv run python scripts/test_webhook.py
 ```
 
 ---
@@ -130,7 +116,6 @@ After setup, verify everything works:
 
 - [ ] ngrok is running and shows forwarding URL
 - [ ] Django server is running on port 8000
-- [ ] Webhook endpoint test passes (`scripts/test_webhook.py`)
 - [ ] Webhook is set in Telegram (`scripts/set_webhook.py --info`)
 - [ ] Bot responds to `/start` command in Telegram
 - [ ] Logs appear in uvicorn terminal

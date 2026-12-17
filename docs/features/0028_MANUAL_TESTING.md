@@ -674,28 +674,6 @@ for user in users:
 
 ---
 
-## Statistical Testing (Optional)
-
-For more rigorous probability testing, use the provided test script:
-
-```bash
-# Test with 10,000 iterations (default)
-uv run python scripts/test_50_percent_no_reward.py
-
-# Test with custom iterations
-uv run python scripts/test_50_percent_no_reward.py --iterations 5000
-
-# Verbose output
-uv run python scripts/test_50_percent_no_reward.py --verbose
-```
-
-**Expected Result**: 
-- For 50% probability: No-reward rate should be 47-53% (with 10K samples)
-- Chi-square test should pass
-- 95% confidence interval should include 50%
-
----
-
 ## Test Execution Checklist
 
 ### Pre-Testing
