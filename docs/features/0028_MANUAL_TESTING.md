@@ -674,6 +674,12 @@ for user in users:
 
 ---
 
+## Statistical Testing (Optional)
+
+The automated script for statistical testing of the no-reward ratio has been removed. The no-reward ratio is now verified manually using the test cases in Test Group 4 (see "Known Limitations" for expected statistical variance).
+
+---
+
 ## Test Execution Checklist
 
 ### Pre-Testing
