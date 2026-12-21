@@ -48,6 +48,13 @@ jobs:
       - name: Ruff
         run: uv run ruff check src/ tests/ --output-format=github
 
+      # Model changes without a committed migration (YER-249: User.theme
+      # choices drifted from 0030) fail here instead of on deploy.
+      - name: Check for missing migrations
+        env:
+          DJANGO_SETTINGS_MODULE: src.habit_reward_project.settings_test
+        run: uv run python manage.py makemigrations --check --dry-run
+
       # pytest-django builds its own test database (settings_test) from the
       # migrations, so no separate migrate step is needed here.
       - name: Pytest
