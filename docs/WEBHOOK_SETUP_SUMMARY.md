@@ -21,7 +21,7 @@ Your project now has comprehensive webhook setup documentation:
    - **Use for**: Experienced developers, quick reference
 
 ### 3. **Scripts Documentation** - [`scripts/README.md`](../scripts/README.md)
-   - **8KB** script usage guide
+   - **12KB** script usage guide
    - Detailed examples
    - Command reference
    - **Use for**: Understanding available tools

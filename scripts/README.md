@@ -1,6 +1,6 @@
 # Scripts Directory
 
-This directory contains utility scripts for managing the Telegram bot webhook configuration and frontend security checks.
+This directory contains utility scripts for managing the Telegram bot webhook configuration, frontend security checks, and resetting the Django admin password (`reset_admin_password.py`).
 
 ## Available Scripts
 
