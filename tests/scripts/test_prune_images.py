@@ -14,12 +14,15 @@ REPO = "ghcr.io/erzhan12/habit-reward"
 
 pytestmark = pytest.mark.skipif(shutil.which("bash") is None, reason="needs bash")
 
-# Fake docker: images come from $IMAGES ("<created> <ref>" lines), removals go to $RMI_LOG.
+# Fake docker: images come from $IMAGES ("<.Created> <ref> [<build label>]" lines),
+# removals go to $RMI_LOG. The label is printed only if the script asks for it.
 DOCKER_STUB = """#!/usr/bin/env bash
 case "$1 $2" in
   "inspect --type") [ -n "$CURRENT" ] && echo "$CURRENT" ;;
   "image ls") awk 'NF {print $2}' <<< "$IMAGES" ;;
-  "image inspect") awk -v r="${@: -1}" '$2 == r {print $1}' <<< "$IMAGES" ;;
+  "image inspect")
+    label=0; [[ "$4" == *'index .Config.Labels "org.opencontainers.image.created"'* ]] && label=1
+    awk -v r="${@: -1}" -v l="$label" '$2 == r {print (l && $3) ? $3 : $1}' <<< "$IMAGES" ;;
   rmi*) echo "$2" >> "$RMI_LOG"; exit "${RMI_EXIT:-0}" ;;
   *) echo "unexpected docker call: $*" >&2; exit 99 ;;
 esac
@@ -31,9 +34,18 @@ def sha(char: str) -> str:
 
 
 def run_prune(
-    tmp_path: Path, current: str, images: dict[str, str], *args: str, rmi_exit: int = 0
+    tmp_path: Path,
+    current: str,
+    images: dict[str, str],
+    *args: str,
+    rmi_exit: int = 0,
+    labels: dict[str, str] | None = None,
 ) -> tuple[subprocess.CompletedProcess[str], list[str]]:
-    """Run the script against ``images`` (ref -> day of December) and return removed refs."""
+    """Run the script and return removed refs.
+
+    ``images`` maps a ref to its .Created day of December, ``labels`` to its build label day.
+    """
+    label_days = labels or {}
     stub = tmp_path / "docker"
     stub.write_text(DOCKER_STUB)
     stub.chmod(0o755)
@@ -42,7 +54,11 @@ def run_prune(
         **os.environ,
         "PATH": f"{tmp_path}:{os.environ['PATH']}",
         "CURRENT": current,
-        "IMAGES": "\n".join(f"2026-12-{day}T10:00:00Z {ref}" for ref, day in images.items()),
+        "IMAGES": "\n".join(
+            f"2026-12-{day}T10:00:00Z {ref}"
+            + (f" 2026-12-{label_days[ref]}T10:00:00.000Z" if ref in label_days else "")
+            for ref, day in images.items()
+        ),
         "RMI_LOG": str(log),
         "RMI_EXIT": str(rmi_exit),
     }
@@ -83,6 +99,14 @@ def test_old_latest_ages_out_but_manual_tags_stay(tmp_path: Path) -> None:
     }
     _, removed = run_prune(tmp_path, sha("c"), images)
     assert removed == [f"{REPO}:latest"]
+
+
+def test_build_label_wins_over_created_of_a_cached_build(tmp_path: Path) -> None:
+    # "a" was rebuilt last from cache: old .Created, newest label. "b" has no label.
+    images = {sha("a"): "01", sha("b"): "12", sha("c"): "13", sha("d"): "14"}
+    labels = {sha("a"): "20", sha("c"): "13", sha("d"): "14"}
+    _, removed = run_prune(tmp_path, sha("d"), images, labels=labels)
+    assert removed == [sha("b")]
 
 
 def test_failed_removal_does_not_stop_the_rest(tmp_path: Path) -> None:

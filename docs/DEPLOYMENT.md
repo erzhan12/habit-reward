@@ -599,7 +599,7 @@ curl -I https://yourdomain.com/webhook/telegram
 df -h
 
 # Remove old habit-reward images, keep the running one plus two for rollback
-bash scripts/prune-images.sh
+cd /home/deploy/habit_reward_bot && bash scripts/prune-images.sh
 
 # Remove dangling layers. Not `prune -a`: it deletes the rollback images
 # of every project on this server.
