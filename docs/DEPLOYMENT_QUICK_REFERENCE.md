@@ -255,21 +255,21 @@ docker volume prune -f  # CAREFUL: removes unused volumes
 ## Rollback Procedure
 
 ```bash
-# 1. Stop current containers
-dc down
+# 1. Pick one of the kept images (tags are commit SHAs)
+docker images ghcr.io/erzhan12/habit-reward
 
-# 2. Change image tag in .env
-nano .env
-# Change IMAGE_TAG=latest to IMAGE_TAG=<previous-version-or-sha-tag>
+# 2. Pin it in .env
+sed -i "s|^IMAGE_TAG=.*|IMAGE_TAG='<commit-sha>'|" .env
 
-# 3. Pull and start
-dc pull web
-dc up -d
+# 3. Recreate only web, from the local image (no `down`: Caddy serves other sites)
+dc up -d --no-deps --pull never web
 
 # 4. Verify
 dc ps
-dc logs -f
+dc logs -f web
 ```
+
+Details and database notes: [DEPLOYMENT.md](DEPLOYMENT.md#rollback-procedures).
 
 ## Health Check URLs
 

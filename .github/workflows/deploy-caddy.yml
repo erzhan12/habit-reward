@@ -24,8 +24,8 @@ on:
 # other run's ghcr.io pull gets 403. Queued runs wait instead of cancelling a
 # deploy mid-flight; GitHub cancels any queued (not yet started) run when a
 # newer one arrives, so only the latest commit waits behind the active deploy.
-# Workflow-level (not per-job) on purpose: build pushes the shared :latest tag,
-# so a later commit's build must not overwrite it while an earlier deploy pulls.
+# Workflow-level (not per-job) on purpose: build also moves the shared :latest
+# tag, so it must always end on the commit that was deployed last.
 concurrency:
   group: deploy-production
   cancel-in-progress: false
@@ -129,7 +129,7 @@ jobs:
           images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
           tags: |
             type=ref,event=branch
-            type=sha,prefix={{branch}}-
+            type=sha,format=long,prefix=
             type=raw,value=latest,enable={{is_default_branch}}
 
       - name: Build and push Docker image
@@ -229,7 +229,9 @@ jobs:
           DJANGO_SUPERUSER_PASSWORD: ${{ secrets.DJANGO_SUPERUSER_PASSWORD }}
           DOCKER_REGISTRY: ${{ env.REGISTRY }}
           DOCKER_IMAGE_NAME: ${{ env.IMAGE_NAME }}
-          IMAGE_TAG: latest
+          # Immutable tag of this commit, so .env names the exact release and an
+          # earlier one can be put back (docs/DEPLOYMENT.md, Rollback Procedures).
+          IMAGE_TAG: ${{ github.sha }}
           DOMAIN: habitreward.org
           LLM_PROVIDER: ${{ secrets.LLM_PROVIDER }}
           LLM_MODEL: ${{ secrets.LLM_MODEL }}
@@ -401,6 +403,9 @@ jobs:
 
             echo "Checking container health:"
             docker inspect habit_reward_web --format='{{.State.Health.Status}}' || echo "Health check not available yet"
+
+            echo "Memory use against the compose mem_limit:"
+            docker stats --no-stream --format '{{.Name}} {{.MemUsage}} ({{.MemPerc}})' habit_reward_web || true
           VERIFY
 
   health-check:
@@ -519,26 +524,14 @@ jobs:
           # Fails on a malformed key; prints the fingerprint for the log.
           ssh-keygen -l -f "$HOME/.ssh/known_hosts"
 
-      - name: Prune unused habit-reward images older than 168h
+      # Runs only after the health check, so a broken deploy never removes images.
+      - name: Keep the last 3 habit-reward images
         run: |
           ssh -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$HOME/.ssh/known_hosts" -o ServerAliveInterval=15 -o ServerAliveCountMax=10 ${{ secrets.SSH_USER }}@${{ secrets.SERVER_HOST }} << 'PRUNE' || echo "image prune failed (non-fatal)"
-            set +e
             echo "Disk before image cleanup:"
             docker system df
-            echo "Pruning unused ghcr.io/erzhan12/habit-reward images older than 168h."
-            echo "Images used by any container (running or stopped) are kept. Volumes are not touched."
-            cutoff=$(date -u -d '168 hours ago' +%s)
-            if [ -n "$cutoff" ]; then
-              docker image ls --filter "reference=ghcr.io/erzhan12/habit-reward" --format '{{.ID}} {{.CreatedAt}} {{.Repository}}:{{.Tag}}' | while read -r id cdate ctime ctz ctzname ref; do
-                [ -n "$id" ] || continue
-                ts=$(date -u -d "$cdate $ctime $ctz" +%s) || continue
-                if [ "$ts" -lt "$cutoff" ]; then
-                  echo "Removing unused old image $ref ($id)"
-                  docker rmi "$id" || echo "kept $ref (in use or already removed)"
-                fi
-              done
-            fi
-            echo "Pruning dangling images (docker image prune -f, not system prune):"
+            bash ${{ secrets.DEPLOY_PATH }}/scripts/prune-images.sh || echo "tag cleanup failed (non-fatal)"
+            echo "Pruning dangling images (docker image prune -f, not -a: -a would delete the rollback images):"
             docker image prune -f
             echo "Disk after image cleanup:"
             docker system df

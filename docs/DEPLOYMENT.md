@@ -598,8 +598,12 @@ curl -I https://yourdomain.com/webhook/telegram
 # Check disk usage
 df -h
 
-# Remove unused Docker images
-docker image prune -a -f
+# Remove old habit-reward images, keep the running one plus two for rollback
+cd /home/deploy/habit_reward_bot && bash scripts/prune-images.sh
+
+# Remove dangling layers. Not `prune -a`: it deletes the rollback images
+# of every project on this server.
+docker image prune -f
 
 # Remove unused volumes
 docker volume prune -f
@@ -615,20 +619,30 @@ docker-compose --env-file .env -f docker/docker-compose.yml logs --no-log-prefix
 
 ### Rollback to Previous Image
 
+Every deploy runs an image tagged with its full commit SHA, and the server keeps
+the running image plus the two before it. To go back to one of them:
+
 ```bash
-# List available images
-docker images
+cd /home/deploy/habit_reward_bot
 
-# Stop containers
-docker-compose --env-file .env -f docker/docker-compose.yml down
+# Pick a tag (match it against `git log` on main)
+docker images ghcr.io/erzhan12/habit-reward
 
-# Pin a previous image tag in .env
-nano .env
-# Change IMAGE_TAG=... to a previous version/tag
+# Pin it and recreate only web
+sed -i "s|^IMAGE_TAG=.*|IMAGE_TAG='<commit-sha>'|" .env
+docker-compose --env-file .env -f docker/docker-compose.yml up -d --no-deps --pull never web
 
-# Start containers
-docker-compose --env-file .env -f docker/docker-compose.yml up -d
+# Expect "healthy" within about a minute
+docker inspect habit_reward_web --format '{{.Config.Image}} {{.State.Health.Status}}'
 ```
+
+- Do not run `down`: it also stops Caddy, which serves every `*.habitreward.org` site.
+- Keep `--pull never`: the image is already on the server, and the registry login
+  from the last deploy has expired, so a pull would fail.
+- The next push to main deploys that commit and ends the rollback. Revert the bad
+  commit first.
+- Rolling back does not undo database migrations. If the bad release added one,
+  see below before starting the old image.
 
 ### Rollback Database Migration
 

@@ -17,6 +17,7 @@ deployment/
 ├── scripts/                     # Deployment scripts
 │   ├── entrypoint.sh            # Container startup script
 │   ├── deploy-caddy.sh          # Manual deployment helper
+│   ├── prune-images.sh          # Keeps the last 3 images on the server
 │   └── local-test.sh            # Local testing helper
 │
 └── README.md                    # This file
@@ -67,6 +68,7 @@ cd /home/deploy/habit_reward_bot
   - `./data:/app/data` (SQLite DB)
   - `./staticfiles:/app/staticfiles` (static assets)
 - Network isolation
+- `web` is capped at 250 MB RAM (plus 250 MB swap); its logs rotate at 3 files of 10 MB
 
 #### `caddy/Caddyfile`
 - HTTPS termination + proxy to `web`
@@ -86,6 +88,11 @@ Container startup script that:
 Manual deployment script (fallback if GitHub Actions deployment fails) that:
 - Pulls the latest app image
 - Restarts the Compose stack
+
+#### `scripts/prune-images.sh`
+Runs on the server after a healthy deploy:
+- Keeps the running image and the two newest others as rollback targets
+- Rollback steps: `docs/DEPLOYMENT.md`, "Rollback Procedures"
 
 #### `scripts/local-test.sh`
 Local testing helper that:
