@@ -39,6 +39,8 @@ jobs:
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           show_full_output: true
+          # Allow Cursor follow-up pushes; v1.0.298 accepts cursor[bot] or cursor.
+          allowed_bots: "cursor[bot]"
           prompt: |
             REPO: ${{ github.repository }}
             PR NUMBER: ${{ github.event.pull_request.number }}
