@@ -2,38 +2,42 @@
 # ruff: noqa: E402
 
 import os
+
 import django
 
 # Configure Django before any imports that use Django models
 os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'src.habit_reward_project.settings')
 django.setup()
 
+# isort: split
 import logging
+
 from telegram import Update
 from telegram.ext import Application, CommandHandler
-from src.utils.logging import setup_logging
-from src.bot.message_utils import cancel_pending_deletions
-from src.bot.handlers.command_handlers import start_command, help_command
-from src.bot.handlers.habit_done_handler import habit_done_conversation
-from src.bot.handlers.habit_revert_handler import habit_revert_conversation
+
 from src.bot.handlers.backdate_handler import backdate_conversation
+from src.bot.handlers.command_handlers import help_command, start_command
+from src.bot.handlers.habit_done_handler import habit_done_conversation
 from src.bot.handlers.habit_management_handler import (
     add_habit_conversation,
     edit_habit_conversation,
-    remove_habit_conversation
+    remove_habit_conversation,
 )
+from src.bot.handlers.habit_revert_handler import habit_revert_conversation
+from src.bot.handlers.menu_handler import get_menu_handlers
 from src.bot.handlers.reward_handlers import (
+    add_reward_conversation,
+    claim_reward_conversation,
+    claimed_rewards_command,
+    edit_reward_conversation,
     list_rewards_command,
     my_rewards_command,
-    claimed_rewards_command,
-    claim_reward_conversation,
-    add_reward_conversation,
-    edit_reward_conversation,
     toggle_reward_conversation,
 )
-from src.bot.handlers.streak_handler import streaks_command
-from src.bot.handlers.menu_handler import get_menu_handlers
 from src.bot.handlers.settings_handler import settings_conversation
+from src.bot.handlers.streak_handler import streaks_command
+from src.bot.message_utils import cancel_pending_deletions
+from src.utils.logging import setup_logging
 
 # Configure logging
 setup_logging()

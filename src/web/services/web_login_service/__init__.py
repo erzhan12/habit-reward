@@ -18,39 +18,30 @@ import secrets
 import signal
 import threading
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime, timezone, timedelta
-
-from django.conf import settings
-from django.db import DatabaseError
-
-from src.core.models import WebLoginRequest
-from telegram.error import Forbidden, InvalidToken, RetryAfter, TelegramError
+from datetime import datetime, timedelta, timezone
 
 from asgiref.sync import sync_to_async
+from django.conf import settings
+from django.db import DatabaseError
+from telegram.error import Forbidden, InvalidToken, RetryAfter, TelegramError
 
+from src.core.models import WebLoginRequest
 from src.core.repositories import user_repository, web_login_request_repository
 from src.utils.async_compat import maybe_await
 
 # Re-export submodule symbols so existing imports continue to work:
 #   from src.web.services.web_login_service import WL_PENDING_KEY, ...
 from .cache_operations import (  # noqa: F401
-    CacheWriteError,
-    CacheManager,
-    WL_PENDING_KEY,
-    WL_FAILED_KEY,
-    WL_ALIAS_KEY,
     _CACHE_PREFIX,
     _MIN_FAILED_MARKER_TTL_SECONDS,
+    WL_ALIAS_KEY,
+    WL_FAILED_KEY,
+    WL_PENDING_KEY,
+    CacheManager,
+    CacheWriteError,
     _cache_ttl_seconds,
     _mark_failed_token,
     cache_manager,
-)
-from .token_operations import (  # noqa: F401
-    TOKEN_BYTES,
-    TOKEN_LENGTH,
-    TOKEN_MIN_LENGTH,
-    TOKEN_MAX_LENGTH,
-    TOKEN_GENERATION_MAX_RETRIES,
 )
 from .telegram_operations import (  # noqa: F401
     WL_CONFIRM_PREFIX,
@@ -59,6 +50,13 @@ from .telegram_operations import (  # noqa: F401
 )
 from .token_collision import (  # noqa: F401
     create_login_request_with_retry,
+)
+from .token_operations import (  # noqa: F401
+    TOKEN_BYTES,
+    TOKEN_GENERATION_MAX_RETRIES,
+    TOKEN_LENGTH,
+    TOKEN_MAX_LENGTH,
+    TOKEN_MIN_LENGTH,
 )
 
 logger = logging.getLogger(__name__)

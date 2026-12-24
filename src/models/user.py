@@ -1,6 +1,6 @@
 """User model representing users in the system."""
 
-from pydantic import BaseModel, Field, field_validator, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 class User(BaseModel):

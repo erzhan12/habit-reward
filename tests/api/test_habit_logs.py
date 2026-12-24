@@ -1,7 +1,7 @@
 """Tests for habit log endpoints."""
 
 from datetime import date, timedelta
-from unittest.mock import patch, AsyncMock, MagicMock
+from unittest.mock import AsyncMock, MagicMock, patch
 
 
 class TestListHabitLogs:

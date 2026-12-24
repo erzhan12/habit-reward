@@ -218,6 +218,7 @@ class TestTokenValidationInHandler:
     async def test_short_token_rejected(self):
         """A token shorter than TOKEN_MIN_LENGTH is rejected without DB query."""
         from unittest.mock import AsyncMock, MagicMock
+
         from src.bot.handlers.web_login_handler import web_login_callback
 
         update = MagicMock()
@@ -236,6 +237,7 @@ class TestTokenValidationInHandler:
     async def test_long_token_rejected(self):
         """A token longer than TOKEN_MAX_LENGTH is rejected without DB query."""
         from unittest.mock import AsyncMock, MagicMock
+
         from src.bot.handlers.web_login_handler import web_login_callback
 
         update = MagicMock()
@@ -254,6 +256,7 @@ class TestTokenValidationInHandler:
     async def test_valid_length_token_proceeds_to_db(self):
         """A token with valid length proceeds past validation to DB lookup."""
         from unittest.mock import AsyncMock, MagicMock
+
         from src.bot.handlers.web_login_handler import web_login_callback
         from src.web.services.web_login_service import TOKEN_LENGTH
 

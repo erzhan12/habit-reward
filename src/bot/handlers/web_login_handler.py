@@ -13,8 +13,8 @@ from src.core.models import WebLoginRequest
 from src.core.repositories import web_login_request_repository
 from src.utils.async_compat import maybe_await
 from src.web.services.web_login_service import (
-    TOKEN_MIN_LENGTH,
     TOKEN_MAX_LENGTH,
+    TOKEN_MIN_LENGTH,
     WL_CONFIRM_PREFIX,
     WL_DENY_PREFIX,
     _ensure_utc,

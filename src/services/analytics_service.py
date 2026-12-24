@@ -4,7 +4,7 @@ import logging
 from collections import defaultdict
 from datetime import date, timedelta
 
-from src.core.repositories import habit_repository, habit_log_repository
+from src.core.repositories import habit_log_repository, habit_repository
 from src.models.analytics import (
     DailyCompletion,
     HabitCompletionRate,

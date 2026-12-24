@@ -1,63 +1,65 @@
 """Unit tests for Telegram bot handlers with multi-language support."""
 
 import asyncio
+from unittest.mock import AsyncMock, Mock, patch
+
 import pytest
-from unittest.mock import Mock, AsyncMock, patch
-from telegram import Update, Message, User as TelegramUser
+from telegram import Message, Update
+from telegram import User as TelegramUser
 from telegram.ext import ConversationHandler
 
-from src.bot.main import start_command, help_command
 from src.bot.handlers.habit_done_handler import habit_done_command
-from src.bot.handlers.streak_handler import streaks_command
+from src.bot.handlers.habit_management_handler import (
+    AWAITING_HABIT_NAME,
+    AWAITING_REMOVE_SELECTION,
+    edit_to_add_habit,
+    habit_remove_confirmed,
+    remove_back_to_list,
+    remove_habit_command,
+    remove_habit_conversation,
+)
+from src.bot.handlers.menu_handler import (
+    bridge_command_callback,
+    get_menu_handlers,
+    open_habits_menu_callback,
+    open_start_menu_callback,
+)
 from src.bot.handlers.reward_handlers import (
-    my_rewards_command,
-    claim_reward_command,
+    AWAITING_REWARD_EDIT_CONFIRM,
+    # AWAITING_REWARD_CONFIRM,
+    AWAITING_REWARD_EDIT_RECURRING,
+    AWAITING_REWARD_EDIT_SELECTION,
+    AWAITING_REWARD_NAME,
+    AWAITING_REWARD_RECURRING,
+    AWAITING_REWARD_WEIGHT,
     add_reward_command,
-    reward_name_received,
-    reward_weight_received,
-    reward_pieces_received,
-    reward_pieces_selected,
-    reward_recurring_yes,
+    claim_reward_command,
+    menu_edit_reward_callback,
+    my_rewards_command,
     reward_edit_pieces_received,
     reward_edit_pieces_selected,
     reward_edit_recurring_skip,
     reward_edit_selected,
-    AWAITING_REWARD_NAME,
-    AWAITING_REWARD_WEIGHT,
-    AWAITING_REWARD_RECURRING,
-    # AWAITING_REWARD_CONFIRM,
-    AWAITING_REWARD_EDIT_RECURRING,
-    AWAITING_REWARD_EDIT_CONFIRM,
-    menu_edit_reward_callback,
-    AWAITING_REWARD_EDIT_SELECTION,
+    reward_name_received,
+    reward_pieces_received,
+    reward_pieces_selected,
+    reward_recurring_yes,
+    reward_weight_received,
 )
-from src.bot.handlers.menu_handler import (
-    open_habits_menu_callback,
-    bridge_command_callback,
-    open_start_menu_callback,
-    get_menu_handlers,
-)
-from src.bot.handlers.habit_management_handler import (
-    remove_back_to_list,
-    remove_habit_command,
-    AWAITING_REMOVE_SELECTION,
-    AWAITING_HABIT_NAME,
-    habit_remove_confirmed,
-    edit_to_add_habit,
-    remove_habit_conversation,
-)
+from src.bot.handlers.streak_handler import streaks_command
+from src.bot.keyboards import build_rewards_menu_keyboard, build_start_menu_keyboard
+from src.bot.main import help_command, start_command
 from src.bot.message_utils import (
-    schedule_message_delete,
-    _pending_message_delete_tasks,
-    _MESSAGE_DELETE_DELAY_SECONDS,
     _MESSAGE_DELETE_ANIMATION_SECONDS,
+    _MESSAGE_DELETE_DELAY_SECONDS,
+    _pending_message_delete_tasks,
     cancel_pending_deletions,
+    schedule_message_delete,
 )
-from src.bot.keyboards import build_start_menu_keyboard, build_rewards_menu_keyboard
-from src.models.user import User
-from src.models.habit import Habit
 from src.bot.messages import msg
-from src.config import settings, REWARD_WEIGHT_MIN, REWARD_WEIGHT_MAX
+from src.config import REWARD_WEIGHT_MAX, REWARD_WEIGHT_MIN, settings
+from src.models.habit import Habit
+from src.models.user import User
 
 
 @pytest.fixture(autouse=True)
@@ -495,6 +497,7 @@ class TestSimpleHabitDoneFlow:
         And: Shows 'Back to Menu' button
         """
         from datetime import date
+
         from src.bot.handlers.menu_handler import menu_habit_done_simple_show_habits
 
         # Mock: user exists and is active
@@ -550,6 +553,7 @@ class TestSimpleHabitDoneFlow:
         And: Only pending habits are shown
         """
         from datetime import date
+
         from src.bot.handlers.menu_handler import menu_habit_done_simple_show_habits
 
         # Mock: user exists and is active
@@ -1024,8 +1028,9 @@ class TestHabitDoneCommand:
         Then: Only habits with active=True are returned (via repository)
         And: Habits with active=False are excluded
         """
-        from src.services.habit_service import habit_service
         from unittest.mock import Mock
+
+        from src.services.habit_service import habit_service
 
         # Mock: repository returns only active habits
         # (This tests that the repository layer correctly filters)
@@ -1683,7 +1688,9 @@ class TestCategoryRemovalFromTelegram:
         language
     ):
         """Edit habit confirmation message should NOT mention category (Feature 0024)."""
-        from src.bot.handlers.habit_management_handler import habit_edit_exempt_days_selected
+        from src.bot.handlers.habit_management_handler import (
+            habit_edit_exempt_days_selected,
+        )
 
         mock_lang.return_value = language
         mock_user_repo.get_by_telegram_id.return_value = mock_active_user
@@ -1819,8 +1826,9 @@ class TestClaimRewardHandlerRouting:
         And: User is returned to rewards menu
         And: No "Reward progress not found" error occurs
         """
-        from src.bot.handlers.reward_handlers import claim_back_callback
         from telegram import InlineKeyboardMarkup
+
+        from src.bot.handlers.reward_handlers import claim_back_callback
 
         # Setup callback data
         mock_callback_update.callback_query.data = "claim_reward_back"
@@ -2001,11 +2009,12 @@ class TestClaimRewardHandlerRouting:
         And: Second handler must route to claim_reward_callback
         """
         from telegram.ext import CallbackQueryHandler
+
         from src.bot.handlers.reward_handlers import (
-            claim_reward_conversation,
+            AWAITING_REWARD_SELECTION,
             claim_back_callback,
             claim_reward_callback,
-            AWAITING_REWARD_SELECTION
+            claim_reward_conversation,
         )
 
         # Get handlers for the AWAITING_REWARD_SELECTION state

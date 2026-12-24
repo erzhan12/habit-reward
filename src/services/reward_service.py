@@ -4,16 +4,20 @@ import logging
 import math
 import random
 from datetime import date
+from types import MethodType, SimpleNamespace
 from typing import Awaitable
-from types import SimpleNamespace, MethodType
 
+from django.conf import settings
 from django.db.models import F
 
-from src.core.repositories import reward_repository, reward_progress_repository, habit_log_repository
 from src.core.models import Reward, RewardProgress
+from src.core.repositories import (
+    habit_log_repository,
+    reward_progress_repository,
+    reward_repository,
+)
 from src.models.reward_progress import RewardProgress as RewardProgressModel
-from django.conf import settings
-from src.utils.async_compat import run_sync_or_async, maybe_await
+from src.utils.async_compat import maybe_await, run_sync_or_async
 
 # Import enums from Django models
 RewardStatus = RewardProgress.RewardStatus

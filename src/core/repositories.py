@@ -6,13 +6,25 @@ as the Airtable repositories, allowing services to work without changes.
 
 import logging
 from datetime import date
-from typing import Any
 from decimal import Decimal
+from typing import Any
+
 from asgiref.sync import sync_to_async
 from django.db import IntegrityError, transaction
 from django.db.models import Count, F, Max, OuterRef, Q, Subquery
 
-from src.core.models import User, Habit, HabitFreezeEvent, HabitLog, Reward, RewardProgress, AuthCode, APIKey, WebLoginRequest, LoginTokenIpBinding
+from src.core.models import (
+    APIKey,
+    AuthCode,
+    Habit,
+    HabitFreezeEvent,
+    HabitLog,
+    LoginTokenIpBinding,
+    Reward,
+    RewardProgress,
+    User,
+    WebLoginRequest,
+)
 
 # Configure logging
 logger = logging.getLogger(__name__)
@@ -1479,7 +1491,7 @@ class AuthCodeRepository:
         Returns:
             True if a code was found and updated, False otherwise
         """
-        from datetime import datetime, timezone, timedelta
+        from datetime import datetime, timedelta, timezone
 
         user_pk = int(user_id) if isinstance(user_id, str) else user_id
         now = datetime.now(timezone.utc)
@@ -1578,7 +1590,7 @@ class AuthCodeRepository:
         Returns:
             Number of codes created in the time window
         """
-        from datetime import datetime, timezone, timedelta
+        from datetime import datetime, timedelta, timezone
 
         user_pk = int(user_id) if isinstance(user_id, str) else user_id
         cutoff = datetime.now(timezone.utc) - timedelta(hours=hours)

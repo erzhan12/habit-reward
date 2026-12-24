@@ -226,6 +226,7 @@ class TestIPAddressParsing:
     def test_parse_ip_with_malicious_xforwardedfor(self):
         """Verify that malicious X-Forwarded-For values fall back to REMOTE_ADDR."""
         from django.test import RequestFactory
+
         from src.web.views.auth import _parse_ip_address
 
         factory = RequestFactory()

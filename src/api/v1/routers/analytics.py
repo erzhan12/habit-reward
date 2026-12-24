@@ -8,7 +8,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException, Query
 
 from src.api.dependencies.auth import get_current_active_user
-from src.api.exceptions import NotFoundException, ForbiddenException
+from src.api.exceptions import ForbiddenException, NotFoundException
 from src.bot.timezone_utils import get_user_today
 from src.core.models import User
 from src.core.repositories import habit_repository

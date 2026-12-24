@@ -1,7 +1,8 @@
 """Habit model representing trackable habits."""
 
 from datetime import date, datetime, timezone
-from pydantic import BaseModel, Field, ConfigDict
+
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class Habit(BaseModel):

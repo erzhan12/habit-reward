@@ -4,25 +4,26 @@ Note: Category step has been removed from the Telegram edit flow (Feature 0024).
 The flow now goes: name -> weight -> grace_days -> exempt_days -> confirmation.
 """
 
+from unittest.mock import AsyncMock, Mock, patch
+
 import pytest
-from unittest.mock import Mock, AsyncMock, patch
-from telegram import Update, CallbackQuery
+from telegram import CallbackQuery, Update
 
 from src.bot.handlers.habit_management_handler import (
+    AWAITING_EDIT_CONFIRMATION,
+    AWAITING_EDIT_EXEMPT_DAYS,
+    AWAITING_EDIT_GRACE_DAYS,
+    AWAITING_EDIT_WEIGHT,
+    habit_edit_exempt_days_skip,
+    habit_edit_grace_days_skip,
     habit_edit_name_skip,
     habit_edit_weight_skip,
-    habit_edit_grace_days_skip,
-    habit_edit_exempt_days_skip,
-    AWAITING_EDIT_WEIGHT,
-    AWAITING_EDIT_GRACE_DAYS,
-    AWAITING_EDIT_EXEMPT_DAYS,
-    AWAITING_EDIT_CONFIRMATION
 )
 from src.bot.keyboards import (
+    build_exempt_days_keyboard,
+    build_grace_days_keyboard,
     build_skip_cancel_keyboard,
     build_weight_selection_keyboard,
-    build_grace_days_keyboard,
-    build_exempt_days_keyboard
 )
 from src.bot.messages import msg
 from src.config import settings

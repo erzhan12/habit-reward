@@ -6,7 +6,7 @@ from zoneinfo import ZoneInfo
 
 import pytest
 
-from src.bot.timezone_utils import get_user_today, get_user_timezone, validate_timezone
+from src.bot.timezone_utils import get_user_timezone, get_user_today, validate_timezone
 
 
 class TestGetUserToday:

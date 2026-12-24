@@ -1,9 +1,13 @@
+from unittest.mock import AsyncMock, Mock, patch
+
 import pytest
-from unittest.mock import Mock, AsyncMock, patch
-from telegram import Update, Message, User as TelegramUser
+from telegram import Message, Update
+from telegram import User as TelegramUser
+
 from src.bot.messages import msg
 from src.config import settings
 from src.models.user import User
+
 
 @pytest.fixture(params=settings.supported_languages)
 def language(request):
@@ -55,7 +59,10 @@ class TestHabitNameDuplicate:
         language
     ):
         """Entering an existing habit name should show friendly error and prompt again."""
-        from src.bot.handlers.habit_management_handler import habit_name_received, AWAITING_HABIT_NAME
+        from src.bot.handlers.habit_management_handler import (
+            AWAITING_HABIT_NAME,
+            habit_name_received,
+        )
 
         mock_lang.return_value = language
         mock_user_repo.get_by_telegram_id.return_value = mock_active_user
@@ -142,7 +149,10 @@ class TestHabitNameDuplicate:
         language
     ):
         """Entering a new unique name should proceed to weight selection."""
-        from src.bot.handlers.habit_management_handler import habit_name_received, AWAITING_HABIT_WEIGHT
+        from src.bot.handlers.habit_management_handler import (
+            AWAITING_HABIT_WEIGHT,
+            habit_name_received,
+        )
 
         mock_lang.return_value = language
         mock_user_repo.get_by_telegram_id.return_value = mock_active_user

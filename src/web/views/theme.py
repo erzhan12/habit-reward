@@ -4,13 +4,11 @@ import json
 import logging
 
 from asgiref.sync import sync_to_async
-
 from django.conf import settings
 from django.contrib import messages
 from django.shortcuts import redirect
 from django.views.decorators.http import require_POST
 from django_ratelimit.core import is_ratelimited
-
 from inertia import render as inertia_render
 
 from src.core.models import User

@@ -1,15 +1,16 @@
 """Handler for /streaks command."""
 
 import logging
+
 from telegram import Update
 from telegram.ext import ContextTypes
 
-from src.services.streak_service import streak_service
-from src.core.repositories import user_repository, habit_repository
 from src.bot.formatters import format_streaks_message
-from src.bot.messages import msg
-from src.bot.language import get_message_language_async, detect_language_from_telegram
 from src.bot.keyboards import build_back_to_menu_keyboard
+from src.bot.language import detect_language_from_telegram, get_message_language_async
+from src.bot.messages import msg
+from src.core.repositories import habit_repository, user_repository
+from src.services.streak_service import streak_service
 from src.utils.async_compat import maybe_await
 
 # Configure logging

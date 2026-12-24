@@ -9,13 +9,14 @@ from pydantic import BaseModel, Field
 
 from src.api.dependencies.auth import get_current_active_user
 from src.api.exceptions import (
-    NotFoundException,
-    ForbiddenException,
     ConflictException,
+    ForbiddenException,
+    NotFoundException,
     ValidationException,
 )
-from src.core.models import User, Reward as RewardModel, RewardProgress
-from src.core.repositories import reward_repository, reward_progress_repository
+from src.core.models import Reward as RewardModel
+from src.core.models import RewardProgress, User
+from src.core.repositories import reward_progress_repository, reward_repository
 from src.services.reward_service import reward_service
 from src.utils.async_compat import maybe_await
 

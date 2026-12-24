@@ -15,21 +15,22 @@ Test Coverage:
 Note: Tests use mocked reward selection to eliminate randomness.
 """
 
-import pytest
 from datetime import timedelta
-from unittest.mock import Mock, AsyncMock, patch
 from io import StringIO
-from django.utils import timezone
-from django.core.management import call_command
-from asgiref.sync import sync_to_async
+from unittest.mock import AsyncMock, Mock, patch
 
-from src.core.models import User, Habit, Reward, HabitLog, RewardProgress, BotAuditLog
+import pytest
+from asgiref.sync import sync_to_async
+from django.core.management import call_command
+from django.utils import timezone
+from telegram import Message, Update
+from telegram import User as TelegramUser
+
+from src.bot.main import help_command, start_command
+from src.core.models import BotAuditLog, Habit, HabitLog, Reward, RewardProgress, User
+from src.services.audit_log_service import audit_log_service
 from src.services.habit_service import habit_service
 from src.services.reward_service import reward_service
-from src.services.audit_log_service import audit_log_service
-from src.bot.main import start_command, help_command
-from telegram import Update, Message, User as TelegramUser
-
 
 # ============================================================================
 # FIXTURES

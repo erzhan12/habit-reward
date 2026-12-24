@@ -1,32 +1,40 @@
 """Habit completion orchestration service."""
 
 import asyncio
-import logging
 import inspect
+import logging
 from dataclasses import dataclass
-from datetime import datetime, date, timedelta
+from datetime import date, datetime, timedelta
 from functools import partial
 from typing import Awaitable
+
 from django.core.cache import cache
 from django.db import IntegrityError, transaction
-from src.core.repositories import (
-    user_repository,
-    habit_repository,
-    habit_log_repository,
-    reward_progress_repository
-)
+
 from src.bot.timezone_utils import get_user_today
 from src.core.models import Habit, HabitLog, RewardProgress
-from src.services.streak_service import GapOutcome, StreakService, evaluate_gap, missed_days, streak_service
-from src.services.reward_service import reward_service
-from src.services.freeze_service import freeze_service
-from src.services.transactions import run_in_transaction
-from src.services.audit_log_service import audit_log_service
+from src.core.repositories import (
+    habit_log_repository,
+    habit_repository,
+    reward_progress_repository,
+    user_repository,
+)
 from src.models.habit_completion_result import HabitCompletionResult
 from src.models.habit_revert_result import HabitRevertResult
 from src.models.reward_progress import RewardProgress as RewardProgressModel
-from src.utils.async_compat import run_sync_or_async, maybe_await
 from src.realtime.manager import connection_manager
+from src.services.audit_log_service import audit_log_service
+from src.services.freeze_service import freeze_service
+from src.services.reward_service import reward_service
+from src.services.streak_service import (
+    GapOutcome,
+    StreakService,
+    evaluate_gap,
+    missed_days,
+    streak_service,
+)
+from src.services.transactions import run_in_transaction
+from src.utils.async_compat import maybe_await, run_sync_or_async
 
 # Configure logging
 logger = logging.getLogger(__name__)

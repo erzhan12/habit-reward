@@ -2,7 +2,6 @@
 
 from django.db import migrations, models
 
-
 # Old theme ID → new theme ID mapping
 FORWARD_MAP = {
     'dark_emerald': 'clean_modern',

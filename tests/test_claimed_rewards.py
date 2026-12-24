@@ -1,14 +1,15 @@
 """Unit tests for the Claimed Rewards feature (Feature 0035)."""
 
-import pytest
 from unittest.mock import AsyncMock, Mock, patch
 
-from src.services.reward_service import RewardService
-from src.models.reward_progress import RewardProgress
-from src.models.reward import Reward
+import pytest
+
 from src.bot.formatters import format_claimed_rewards_message
 from src.bot.keyboards import build_rewards_menu_keyboard
 from src.bot.messages import msg
+from src.models.reward import Reward
+from src.models.reward_progress import RewardProgress
+from src.services.reward_service import RewardService
 
 
 def _make_progress(

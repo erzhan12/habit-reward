@@ -266,6 +266,7 @@ class TestValidationPatternSync:
     def test_telegram_username_regex_matches_frontend(self):
         """Backend TELEGRAM_USERNAME_PATTERN matches the frontend regex."""
         import re
+
         from src.web.utils.validation import TELEGRAM_USERNAME_PATTERN
 
         # Frontend regex from Login.vue: /^[a-z0-9_]{3,32}$/

@@ -2,14 +2,18 @@
 
 import logging
 from datetime import date, datetime, timedelta
-from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from typing import Annotated
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel
 
 from src.api.dependencies.auth import get_current_active_user
-from src.api.exceptions import NotFoundException, ForbiddenException, ServiceUnavailableException
+from src.api.exceptions import (
+    ForbiddenException,
+    NotFoundException,
+    ServiceUnavailableException,
+)
 from src.core.models import User
 from src.core.repositories import habit_log_repository, habit_repository
 from src.services.habit_service import habit_service

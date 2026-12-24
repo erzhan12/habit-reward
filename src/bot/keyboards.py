@@ -3,10 +3,11 @@
 from datetime import date
 
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup
+
+from src.bot.messages import msg
 from src.models.habit import Habit
 from src.models.reward import Reward
 from src.models.reward_progress import RewardProgress
-from src.bot.messages import msg
 
 
 def build_habit_selection_keyboard(habits: list[Habit], language: str = 'en') -> InlineKeyboardMarkup:

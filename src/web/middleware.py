@@ -5,7 +5,6 @@ import secrets
 from django.conf import settings
 from django.contrib.messages import get_messages
 from django.shortcuts import redirect
-
 from inertia import share
 
 import src.web.checks  # noqa: F401 — register system checks

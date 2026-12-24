@@ -98,6 +98,7 @@ class TestCacheBackendFailure:
     def test_create_login_request_degrades_on_cache_set_failure(self):
         """create_login_request still returns a token when cache.set() fails."""
         from django.core.cache import cache
+
         from src.web.services.web_login_service import WebLoginService
         from src.web.utils.sync import call_async
 
@@ -114,8 +115,11 @@ class TestCacheBackendFailure:
     def test_create_login_request_still_returns_token_after_threshold_failures(self):
         """Unknown-user path should keep returning tokens even when cache writes fail repeatedly."""
         from django.core.cache import cache
+
         from src.web.services.web_login_service import (
-            WebLoginService, _get_executor, cache_manager,
+            WebLoginService,
+            _get_executor,
+            cache_manager,
         )
         from src.web.utils.sync import call_async
 
@@ -201,6 +205,7 @@ class TestCacheConnectionErrorThreshold:
     def test_connection_error_threshold_does_not_raise(self):
         """Even after many cache failures, unknown-user create_login_request still returns tokens."""
         from django.core.cache import cache
+
         from src.web.services.web_login_service import (
             WebLoginService,
             _get_executor,
@@ -296,6 +301,7 @@ class TestCacheFailureScenarios:
         import json
 
         from django.test import Client
+
         from src.web.services.web_login_service import (
             LoginServiceUnavailable,
         )
@@ -324,6 +330,7 @@ class TestCacheTTLExpiryWithPendingDBRecord:
         check_status should return 'pending' from the DB fallback — not
         'expired', which would confuse the user."""
         from django.core.cache import cache
+
         from src.core.models import WebLoginRequest
         from src.web.services.web_login_service import WebLoginService
         from src.web.utils.sync import call_async
@@ -364,6 +371,7 @@ class TestCacheTTLExpiryWithPendingDBRecord:
     def test_cache_ttl_expires_no_db_record_returns_expired(self, mock_sleep):
         """When both cache and DB have no record, status should be 'expired'."""
         from django.core.cache import cache
+
         from src.web.services.web_login_service import WebLoginService
         from src.web.utils.sync import call_async
 
@@ -385,6 +393,7 @@ class TestBackgroundFailureCacheCleanup:
         should return 'expired' (no DB record found) — not 'pending'
         indefinitely."""
         from django.core.cache import cache
+
         from src.web.services.web_login_service import WebLoginService
         from src.web.utils.sync import call_async
 
@@ -415,8 +424,9 @@ class TestTokenCollisionCacheUpdate:
         should be written to cache so check_status can find it."""
         from django.core.cache import cache
         from django.db import IntegrityError
+
         from src.core.models import WebLoginRequest
-        from src.web.services.web_login_service import WebLoginService, WL_PENDING_KEY
+        from src.web.services.web_login_service import WL_PENDING_KEY, WebLoginService
         from src.web.utils.sync import call_async
 
         cache.clear()
@@ -462,6 +472,7 @@ class TestCacheDBRaceConditions:
         """When cache still says pending but DB shows confirmed,
         check_status should return 'pending' (cache takes priority)."""
         from django.core.cache import cache
+
         from src.core.models import WebLoginRequest
         from src.web.services.web_login_service import WebLoginService
         from src.web.utils.sync import call_async
@@ -496,6 +507,7 @@ class TestCacheDBRaceConditions:
         """When cache says failed but DB shows pending,
         check_status should return 'error' (failed takes priority)."""
         from django.core.cache import cache
+
         from src.core.models import WebLoginRequest
         from src.web.services.web_login_service import WebLoginService
         from src.web.utils.sync import call_async
@@ -530,6 +542,7 @@ class TestCacheDBRaceConditions:
         """When cache is empty and DB record is past expires_at,
         check_status should return 'expired'."""
         from django.core.cache import cache
+
         from src.core.models import WebLoginRequest
         from src.web.services.web_login_service import WebLoginService
         from src.web.utils.sync import call_async
@@ -565,6 +578,7 @@ class TestErrorStatusPolling:
     def test_error_status_returned_for_failed_token(self, mock_sleep):
         """When the wl_failed cache key is set, check_status returns 'error'."""
         from django.core.cache import cache
+
         from src.web.services.web_login_service import WebLoginService
         from src.web.utils.sync import call_async
 
@@ -581,6 +595,7 @@ class TestErrorStatusPolling:
     def test_error_status_takes_priority_over_pending(self, mock_sleep):
         """When both pending and failed cache keys are set, 'error' wins."""
         from django.core.cache import cache
+
         from src.web.services.web_login_service import WebLoginService
         from src.web.utils.sync import call_async
 
@@ -602,7 +617,7 @@ class TestCacheWriteFailureDuringRetry:
         """When _safe_cache_set raises CacheWriteError during retry,
         it should be caught and logged (not silently swallowed)."""
         from src.core.models import WebLoginRequest
-        from src.web.services.web_login_service import WebLoginService, CacheWriteError
+        from src.web.services.web_login_service import CacheWriteError, WebLoginService
 
         user = User.objects.create_user(
             username="tg_cache_retry_fail",
@@ -642,7 +657,7 @@ class TestCacheManagerThresholdEdgeCases:
 
     def test_exact_threshold_raises(self):
         """Exactly threshold failures raises CacheWriteError."""
-        from src.web.services.web_login_service import CacheWriteError, CacheManager
+        from src.web.services.web_login_service import CacheManager, CacheWriteError
 
         mgr = CacheManager(failure_threshold=3)
         with patch("django.core.cache.cache.set", side_effect=ConnectionError("down")):
@@ -755,6 +770,7 @@ class TestCacheWriteErrorInUnknownLoginBackground:
         """CacheWriteError in _process_unknown_login_background logs critical
         and attempts _mark_failed_token as a best-effort fallback."""
         from datetime import datetime, timedelta, timezone
+
         from src.web.services.web_login_service import (
             CacheWriteError,
             WebLoginService,
@@ -788,6 +804,7 @@ class TestCacheWriteErrorInUnknownLoginBackground:
         """When both cache_manager.set AND _mark_failed_token raise
         CacheWriteError, the method still does not raise."""
         from datetime import datetime, timedelta, timezone
+
         from src.web.services.web_login_service import (
             CacheWriteError,
             WebLoginService,
@@ -817,7 +834,9 @@ class TestCacheWriteErrorInUnknownLoginBackground:
         """Happy path: _process_unknown_login_background sets the pending
         cache key and logs a warning for the unknown user."""
         from datetime import datetime, timedelta, timezone
+
         from django.core.cache import cache
+
         from src.web.services.web_login_service import (
             WL_PENDING_KEY,
             WebLoginService,
@@ -890,9 +909,9 @@ class TestCacheUnavailabilityUnderLoad:
         """Queue depth counter stays accurate even when cache operations fail
         during background processing."""
         from src.web.services.web_login_service import (
+            _increment_queue_depth,
             _queue_slots,
             _release_queue_slot,
-            _increment_queue_depth,
         )
 
         # Simulate: acquire a slot, increment, then release (as done in normal flow)

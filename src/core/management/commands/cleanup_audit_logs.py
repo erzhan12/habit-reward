@@ -11,7 +11,9 @@ This command is intended to be run daily via cron:
 """
 
 import logging
+
 from django.core.management.base import BaseCommand
+
 from src.services.audit_log_service import audit_log_service
 
 logger = logging.getLogger(__name__)

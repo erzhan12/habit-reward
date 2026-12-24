@@ -1,37 +1,38 @@
 """Handlers for habit management commands: /add_habit, /edit_habit, /remove_habit."""
 
 import logging
+
 from telegram import Update
 from telegram.ext import (
+    CallbackQueryHandler,
+    CommandHandler,
     ContextTypes,
     ConversationHandler,
-    CommandHandler,
-    CallbackQueryHandler,
     MessageHandler,
-    filters
+    filters,
 )
 
-from src.core.repositories import user_repository, habit_repository
+from src.bot.formatters import format_service_error
 from src.bot.keyboards import (
-    build_weight_selection_keyboard,
-    build_grace_days_keyboard,
+    build_cancel_only_keyboard,
     build_exempt_days_keyboard,
-    build_habits_for_edit_keyboard,
+    build_grace_days_keyboard,
     build_habit_confirmation_keyboard,
-    build_remove_confirmation_keyboard,
+    build_habits_for_edit_keyboard,
     build_no_habits_to_edit_keyboard,
     build_post_create_habit_keyboard,
-    build_cancel_only_keyboard,
-    build_skip_cancel_keyboard
+    build_remove_confirmation_keyboard,
+    build_skip_cancel_keyboard,
+    build_weight_selection_keyboard,
 )
-from src.bot.formatters import format_service_error
-from src.bot.messages import msg
 from src.bot.language import get_message_language_async
 from src.bot.message_utils import schedule_message_delete
-from src.config import HABIT_NAME_MAX_LENGTH
-from src.utils.async_compat import maybe_await
+from src.bot.messages import msg
 from src.bot.timezone_utils import get_user_timezone
+from src.config import HABIT_NAME_MAX_LENGTH
+from src.core.repositories import habit_repository, user_repository
 from src.services.habit_service import habit_service
+from src.utils.async_compat import maybe_await
 
 # Configure logging
 logger = logging.getLogger(__name__)

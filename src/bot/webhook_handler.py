@@ -2,11 +2,13 @@
 
 import json
 import logging
-from telegram import Update
-from telegram.ext import Application, PicklePersistence
+
+from django.conf import settings
 from django.http import HttpResponse, HttpResponseBadRequest
 from django.views.decorators.csrf import csrf_exempt
-from django.conf import settings
+from telegram import Update
+from telegram.ext import Application, PicklePersistence
+
 from src.bot.message_utils import cancel_pending_deletions
 
 logger = logging.getLogger(__name__)
@@ -43,27 +45,28 @@ def setup_handlers_sync():
 
     # Import all handlers
     from telegram.ext import CommandHandler
-    from src.bot.handlers.command_handlers import start_command, help_command
-    from src.bot.handlers.habit_done_handler import habit_done_conversation
-    from src.bot.handlers.habit_revert_handler import habit_revert_conversation
+
     from src.bot.handlers.backdate_handler import backdate_conversation
+    from src.bot.handlers.command_handlers import help_command, start_command
+    from src.bot.handlers.habit_done_handler import habit_done_conversation
     from src.bot.handlers.habit_management_handler import (
         add_habit_conversation,
         edit_habit_conversation,
-        remove_habit_conversation
+        remove_habit_conversation,
     )
+    from src.bot.handlers.habit_revert_handler import habit_revert_conversation
+    from src.bot.handlers.menu_handler import get_menu_handlers
     from src.bot.handlers.reward_handlers import (
+        add_reward_conversation,
+        claim_reward_conversation,
+        claimed_rewards_command,
+        edit_reward_conversation,
         list_rewards_command,
         my_rewards_command,
-        claimed_rewards_command,
-        claim_reward_conversation,
-        add_reward_conversation,
-        edit_reward_conversation,
         toggle_reward_conversation,
     )
-    from src.bot.handlers.streak_handler import streaks_command
     from src.bot.handlers.settings_handler import settings_conversation
-    from src.bot.handlers.menu_handler import get_menu_handlers
+    from src.bot.handlers.streak_handler import streaks_command
 
     # Register command handlers
     application.add_handler(CommandHandler("start", start_command))

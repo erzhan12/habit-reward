@@ -3,25 +3,28 @@
 import html
 import logging
 
-from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
+from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update
 from telegram.ext import (
+    CallbackQueryHandler,
+    CommandHandler,
     ContextTypes,
     ConversationHandler,
-    CommandHandler,
-    CallbackQueryHandler,
     MessageHandler,
     filters,
 )
 
-from src.core.repositories import user_repository
-from src.bot.keyboards import build_settings_keyboard, build_language_selection_keyboard, build_timezone_selection_keyboard
-from src.bot.timezone_utils import validate_timezone
-from src.bot.messages import msg
-from src.bot.language import get_message_language_async, set_user_language
-from src.bot.navigation import update_navigation_language
-from src.bot.navigation import push_navigation
-from src.utils.async_compat import maybe_await
 from src.api.services.auth_code_service import api_key_service
+from src.bot.keyboards import (
+    build_language_selection_keyboard,
+    build_settings_keyboard,
+    build_timezone_selection_keyboard,
+)
+from src.bot.language import get_message_language_async, set_user_language
+from src.bot.messages import msg
+from src.bot.navigation import push_navigation, update_navigation_language
+from src.bot.timezone_utils import validate_timezone
+from src.core.repositories import user_repository
+from src.utils.async_compat import maybe_await
 
 # Configure logging
 logger = logging.getLogger(__name__)

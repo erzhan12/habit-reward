@@ -8,17 +8,17 @@ from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 
 from src.api.dependencies.auth import (
+    AccessTokenResponse,
+    TokenResponse,
     create_access_token,
     create_refresh_token,
-    verify_token,
-    TokenResponse,
-    AccessTokenResponse,
     get_current_active_user,
+    verify_token,
 )
 from src.api.exceptions import (
     GoneException,
-    UnauthorizedException,
     TooManyRequestsException,
+    UnauthorizedException,
 )
 from src.api.services.auth_code_service import auth_code_service
 from src.core.models import User
@@ -325,10 +325,12 @@ async def _send_auth_code_to_telegram(user: User, code: str, device_info: str | 
         Telegram message_id if sent successfully, None otherwise
     """
     try:
-        from telegram import Bot
-        from src.config import settings
-        from src.bot.messages import Messages
         import html
+
+        from telegram import Bot
+
+        from src.bot.messages import Messages
+        from src.config import settings
 
         bot = Bot(token=settings.telegram_bot_token)
 
@@ -377,6 +379,7 @@ async def _delete_telegram_message(telegram_id: str, message_id: int) -> None:
     """
     try:
         from telegram import Bot
+
         from src.config import settings
 
         bot = Bot(token=settings.telegram_bot_token)

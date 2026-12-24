@@ -5,6 +5,7 @@ back button navigation between menu screens by editing messages in-place.
 """
 
 import logging
+
 from telegram.ext import ContextTypes
 
 logger = logging.getLogger(__name__)
@@ -51,8 +52,9 @@ def push_navigation(
                 try:
                     import django
                     django.setup()
-                    from src.core.models import User as DjangoUser
                     from django.db import close_old_connections
+
+                    from src.core.models import User as DjangoUser
                     close_old_connections()
                     DjangoUser.objects.filter(telegram_id=tid).update(
                         last_bot_message_id=mid

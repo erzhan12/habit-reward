@@ -1,13 +1,22 @@
 """Shared fixtures for API tests."""
 
-import pytest
 from datetime import date
-from fastapi.testclient import TestClient
 from unittest.mock import MagicMock
 
-from src.api.main import create_app
+import pytest
+from fastapi.testclient import TestClient
+
 from src.api.dependencies.auth import get_current_active_user, get_current_user_flexible
-from src.core.models import User, Habit, Reward, HabitLog, RewardProgress, AuthCode, APIKey
+from src.api.main import create_app
+from src.core.models import (
+    APIKey,
+    AuthCode,
+    Habit,
+    HabitLog,
+    Reward,
+    RewardProgress,
+    User,
+)
 
 
 @pytest.fixture
@@ -137,7 +146,7 @@ def mock_habit_log(mock_user, mock_habit, mock_reward):
 @pytest.fixture
 def mock_auth_code(mock_user):
     """Create a mock auth code for testing."""
-    from datetime import datetime, timezone, timedelta
+    from datetime import datetime, timedelta, timezone
 
     code = MagicMock(spec=AuthCode)
     code.id = 1

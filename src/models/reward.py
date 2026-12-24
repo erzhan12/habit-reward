@@ -1,6 +1,6 @@
 """Reward model with support for cumulative rewards."""
 
-from pydantic import BaseModel, Field, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class Reward(BaseModel):

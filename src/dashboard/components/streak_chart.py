@@ -1,12 +1,13 @@
 """Streak visualization component."""
 
 import asyncio
-import streamlit as st
+
 import pandas as pd
 import plotly.express as px
+import streamlit as st
 
-from src.services.streak_service import streak_service
 from src.core.repositories import habit_repository
+from src.services.streak_service import streak_service
 
 
 def render_streak_chart(user_id: int):

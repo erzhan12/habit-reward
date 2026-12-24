@@ -7,7 +7,8 @@ the displayed chance. Dates: MON = 2026-11-16.
 """
 
 from contextlib import contextmanager
-from datetime import date, datetime, timedelta, timezone as dt_timezone
+from datetime import date, datetime, timedelta
+from datetime import timezone as dt_timezone
 from unittest.mock import patch
 
 import pytest
@@ -18,7 +19,11 @@ from src.core.models import Habit, HabitFreezeEvent, HabitLog, User
 from src.services.freeze_service import FreezeService
 from src.services.habit_service import HabitService
 from src.services.reward_service import RewardService
-from src.services.streak_service import StreakService, StreakState, trailing_streak_state
+from src.services.streak_service import (
+    StreakService,
+    StreakState,
+    trailing_streak_state,
+)
 
 MON = date(2026, 11, 16)
 

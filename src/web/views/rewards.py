@@ -5,7 +5,6 @@ import logging
 from django.contrib import messages
 from django.shortcuts import redirect
 from django.views.decorators.http import require_POST
-
 from inertia import render as inertia_render
 
 from src.core.repositories import reward_repository

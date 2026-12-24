@@ -213,6 +213,7 @@ class TestLoginRaceConditions:
         """check_status returns 'pending' via cache even when no DB record exists yet
         (simulates the window between cache.set and background thread DB write)."""
         from django.core.cache import cache
+
         from src.web.services.web_login_service import WebLoginService
         from src.web.utils.sync import call_async
 
@@ -260,6 +261,7 @@ class TestLoginRaceConditionsPolling(TestLoginRaceConditions):
         """Item 10: Simultaneous polling and bot confirmation don't cause
         deadlocks or inconsistent states."""
         from django.core.cache import cache
+
         from src.core.models import WebLoginRequest
         from src.core.repositories import WebLoginRequestRepository
         from src.web.services.web_login_service import WebLoginService
@@ -408,6 +410,7 @@ class TestConcurrentCompleteLoginThreading:
         """Two real threads call bot_login_complete simultaneously;
         exactly one gets 200 (success), the other gets 403 (token used)."""
         from django.test import RequestFactory
+
         from src.web.views.auth import bot_login_complete
 
         user = User.objects.create_user(
@@ -486,6 +489,7 @@ class TestConcurrentDoubleClickConfirmDeny:
     def test_double_click_confirm_only_one_transition(self):
         """Simulating rapid double-click on Confirm — only one transitions to confirmed."""
         from django.db import transaction
+
         from src.core.models import WebLoginRequest
 
         user = User.objects.create_user(
@@ -540,6 +544,7 @@ class TestConcurrentDoubleClickConfirmDeny:
     def test_double_click_confirm_then_deny_only_first_wins(self):
         """Simulating Confirm followed by Deny — only first transition wins."""
         from django.db import transaction
+
         from src.core.models import WebLoginRequest
 
         user = User.objects.create_user(

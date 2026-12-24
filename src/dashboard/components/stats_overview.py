@@ -2,10 +2,11 @@
 
 import asyncio
 from decimal import Decimal
+
 import streamlit as st
 
-from src.core.repositories import reward_progress_repository, reward_repository
 from src.core.models import RewardProgress
+from src.core.repositories import reward_progress_repository, reward_repository
 
 
 def render_stats_overview(user_id: int):

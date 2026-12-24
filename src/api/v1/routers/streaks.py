@@ -8,9 +8,9 @@ from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 
 from src.api.dependencies.auth import get_current_active_user
-from src.api.exceptions import NotFoundException, ForbiddenException
+from src.api.exceptions import ForbiddenException, NotFoundException
 from src.core.models import User
-from src.core.repositories import habit_repository, habit_log_repository
+from src.core.repositories import habit_log_repository, habit_repository
 from src.services.streak_service import streak_service
 from src.utils.async_compat import maybe_await
 

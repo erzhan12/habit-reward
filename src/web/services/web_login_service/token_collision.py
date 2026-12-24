@@ -17,11 +17,11 @@ from django.db import DatabaseError, IntegrityError, transaction
 from src.core.models import WebLoginRequest
 
 from .cache_operations import (
-    CacheWriteError,
+    _MIN_FAILED_MARKER_TTL_SECONDS,
     WL_ALIAS_KEY,
     WL_FAILED_KEY,
     WL_PENDING_KEY,
-    _MIN_FAILED_MARKER_TTL_SECONDS,
+    CacheWriteError,
     _cache_ttl_seconds,
     cache_manager,
 )
