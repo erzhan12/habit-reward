@@ -15,7 +15,7 @@ This test suite (`test_audit_logs.py`) automates the manual test plan from `docs
    - Detects `CI` or `GITHUB_ACTIONS` environment variables
    - Automatically skips `local_only` tests
 
-3. **Explicit Exclusion** (`.github/workflows/deploy-caddy.yml:46`)
+3. **Explicit Exclusion** (`.github/workflows/ci.yml`, Pytest step; deploy calls this workflow)
    - GitHub Actions runs: `pytest -m "not local_only"`
 
 ### Database Safety
