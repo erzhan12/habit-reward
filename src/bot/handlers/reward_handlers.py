@@ -64,7 +64,6 @@ AWAITING_REWARD_WEIGHT = 12
 AWAITING_REWARD_PIECES = 13
 AWAITING_REWARD_RECURRING = 14
 AWAITING_REWARD_CONFIRM = 15
-AWAITING_REWARD_POST_ACTION = 16
 
 # Conversation states for reward edit
 AWAITING_REWARD_EDIT_SELECTION = 30
@@ -1127,42 +1126,6 @@ async def reward_confirm_edit(update: Update, context: ContextTypes.DEFAULT_TYPE
     return AWAITING_REWARD_NAME
 
 
-async def reward_add_another_callback(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
-    """Restart reward creation after success."""
-    query = update.callback_query
-    await query.answer()
-
-    telegram_id = str(update.effective_user.id)
-    lang = await get_message_language_async(telegram_id, update)
-    logger.info("➕ User %s opted to add another reward", telegram_id)
-
-    _clear_reward_context(context)
-    await query.edit_message_text(
-        msg('HELP_ADD_REWARD_NAME_PROMPT', lang),
-        reply_markup=build_reward_cancel_keyboard(lang),
-        parse_mode="HTML"
-    )
-    return AWAITING_REWARD_NAME
-
-
-async def reward_back_to_rewards_callback(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
-    """Return user to rewards menu after creation."""
-    query = update.callback_query
-    await query.answer()
-
-    telegram_id = str(update.effective_user.id)
-    lang = await get_message_language_async(telegram_id, update)
-    logger.info("↩️ User %s returned to rewards menu", telegram_id)
-
-    _clear_reward_context(context)
-    await query.edit_message_text(
-        msg('REWARDS_MENU_TITLE', lang),
-        reply_markup=build_rewards_menu_keyboard(lang),
-        parse_mode="HTML"
-    )
-    return ConversationHandler.END
-
-
 async def cancel_reward_flow_callback(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
     """Handle cancel button clicks during reward creation."""
     query = update.callback_query
@@ -2034,11 +1997,6 @@ add_reward_conversation = ConversationHandler(
         AWAITING_REWARD_CONFIRM: [
             CallbackQueryHandler(reward_confirm_save, pattern="^reward_confirm_save$"),
             CallbackQueryHandler(reward_confirm_edit, pattern="^reward_confirm_edit$"),
-            CallbackQueryHandler(cancel_reward_flow_callback, pattern="^cancel_reward_flow$")
-        ],
-        AWAITING_REWARD_POST_ACTION: [
-            CallbackQueryHandler(reward_add_another_callback, pattern="^reward_add_another$"),
-            CallbackQueryHandler(reward_back_to_rewards_callback, pattern="^reward_back_to_rewards$"),
             CallbackQueryHandler(cancel_reward_flow_callback, pattern="^cancel_reward_flow$")
         ]
     },

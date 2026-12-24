@@ -245,8 +245,6 @@ The longer your streak, the higher your reward chance: from 20% up to 50%. Missi
     )
     SUCCESS_REWARD_CREATED = "✅ Reward '<b>{name}</b>' created successfully!"
     INFO_REWARD_CANCEL = "❌ Reward creation cancelled."
-    BUTTON_ADD_ANOTHER_REWARD = "➕ Add Another Reward"
-    BUTTON_BACK_TO_REWARDS = "🎁 Back to Rewards"
     BUTTON_SKIP = "⏭ Skip"
     BUTTON_CLEAR = "🧹 Clear"
     BUTTON_CONFIRM = "✅ Create Reward"
@@ -573,8 +571,6 @@ Use this key in your app with the header:
             ),
             'SUCCESS_REWARD_CREATED': "✅ Награда '<b>{name}</b>' успешно создана!",
             'INFO_REWARD_CANCEL': "❌ Создание награды отменено.",
-            'BUTTON_ADD_ANOTHER_REWARD': "➕ Добавить ещё награду",
-            'BUTTON_BACK_TO_REWARDS': "🎁 Назад к наградам",
             'BUTTON_SKIP': "⏭ Пропустить",
             'BUTTON_CLEAR': "🧹 Очистить",
             'BUTTON_CONFIRM': "✅ Создать награду",
@@ -900,8 +896,6 @@ Use this key in your app with the header:
             ),
             'SUCCESS_REWARD_CREATED': "✅ '<b>{name}</b>' сыйлығы сәтті құрылды!",
             'INFO_REWARD_CANCEL': "❌ Сыйлық жасау тоқтатылды.",
-            'BUTTON_ADD_ANOTHER_REWARD': "➕ Тағы бір сыйлық қосу",
-            'BUTTON_BACK_TO_REWARDS': "🎁 Сыйлықтар мәзіріне оралу",
             'BUTTON_SKIP': "⏭ Өткізу",
             'BUTTON_CLEAR': "🧹 Тазарту",
             'BUTTON_CONFIRM': "✅ Сыйлық жасау",
