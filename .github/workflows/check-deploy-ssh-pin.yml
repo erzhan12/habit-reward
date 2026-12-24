@@ -1,14 +1,15 @@
 name: Check Deploy SSH Pin
 
-# YER-203: deploy-caddy.yml must trust only the pinned SSH host key
-# (vars.PRODUCTION_SSH_HOST_KEY). This check runs on PRs that touch the
-# deploy workflow; the deploy's ssh-pin job runs it again before build.
+# YER-203 / YER-244: workflows must trust only the pinned SSH host key
+# (vars.PRODUCTION_SSH_HOST_KEY). This check runs on PRs that touch any
+# workflow or the pin scripts; the deploy's ssh-pin job runs it again
+# before build.
 on:
   pull_request:
     paths:
-      - ".github/workflows/deploy-caddy.yml"
-      - ".github/workflows/check-deploy-ssh-pin.yml"
+      - ".github/workflows/**"
       - "scripts/check_deploy_ssh_pin.sh"
+      - "scripts/pin_ssh_host_key.sh"
 
 permissions:
   contents: read
