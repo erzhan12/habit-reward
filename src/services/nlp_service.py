@@ -2,7 +2,6 @@
 
 import json
 import logging
-from openai import OpenAI
 from django.conf import settings
 
 logger = logging.getLogger(__name__)
@@ -30,6 +29,10 @@ class NLPService:
                 logger.debug("LLM_API_KEY not configured. NLP habit classification disabled.")
                 return
             try:
+                # Imported here: openai takes about a fifth of the app's import
+                # time, and NLP is off by default.
+                from openai import OpenAI
+
                 self.client = OpenAI(api_key=settings.LLM_API_KEY)
                 self.enabled = True
                 self._initialized = True

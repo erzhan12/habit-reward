@@ -413,5 +413,10 @@ LOGGING = {
             'level': LOG_LEVEL,
             'propagate': False,
         },
+        # At INFO httpx logs every request URL, and Telegram API URLs contain
+        # the bot token.
+        'httpx': {
+            'level': 'WARNING',
+        },
     },
 }

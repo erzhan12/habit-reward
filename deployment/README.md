@@ -79,10 +79,14 @@ cd /home/deploy/habit_reward_bot
 
 #### `scripts/entrypoint.sh`
 Container startup script that:
+- Copies the static files collected at image build into the `staticfiles` mount
+- Runs the container command, by default `python manage.py start_web`
+
+`start_web` runs in one process, to keep the downtime of a deploy short:
 - Runs database migrations
-- Collects static files
 - Creates Django superuser (if configured)
-- Sets Telegram webhook
+- Starts Uvicorn
+- Sets the Telegram webhook in the background; a failure is retried and logged, and does not stop the site
 
 #### `scripts/deploy-caddy.sh`
 Manual deployment script (fallback if GitHub Actions deployment fails) that:
