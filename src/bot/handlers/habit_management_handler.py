@@ -39,7 +39,6 @@ logger = logging.getLogger(__name__)
 # Conversation states for /add_habit
 AWAITING_HABIT_NAME = 1
 AWAITING_HABIT_WEIGHT = 2
-AWAITING_HABIT_CATEGORY = 3
 AWAITING_GRACE_DAYS = 4
 AWAITING_EXEMPT_DAYS = 5
 AWAITING_HABIT_CONFIRMATION = 6
@@ -279,37 +278,6 @@ async def habit_weight_selected(update: Update, context: ContextTypes.DEFAULT_TY
     logger.info(f"✅ Stored habit weight in context for user {telegram_id}")
 
     # Skip category selection - go directly to grace days
-    keyboard = build_grace_days_keyboard(language=lang)
-    await query.edit_message_text(
-        msg('HELP_ADD_HABIT_GRACE_DAYS_PROMPT', lang),
-        reply_markup=keyboard,
-        parse_mode="HTML"
-    )
-    logger.info(f"📤 Sent grace days selection keyboard to {telegram_id}")
-
-    return AWAITING_GRACE_DAYS
-
-
-async def habit_category_selected(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
-    """Handle category selection from inline keyboard."""
-    query = update.callback_query
-    await query.answer()
-
-    telegram_id = str(update.effective_user.id)
-    lang = await get_message_language_async(telegram_id, update)
-    callback_data = query.data
-
-    logger.info(f"🎯 User {telegram_id} selected category callback: {callback_data}")
-
-    # Extract category from callback_data (format: category_health, category_productivity, etc.)
-    category = callback_data.replace("category_", "")
-    logger.info(f"🎯 User {telegram_id} selected category: {category}")
-
-    # Store in context
-    context.user_data['habit_category'] = category
-    logger.info(f"✅ Stored habit category in context for user {telegram_id}")
-
-    # Show grace days selection keyboard
     keyboard = build_grace_days_keyboard(language=lang)
     await query.edit_message_text(
         msg('HELP_ADD_HABIT_GRACE_DAYS_PROMPT', lang),
