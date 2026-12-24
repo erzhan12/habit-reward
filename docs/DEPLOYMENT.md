@@ -285,7 +285,10 @@ PRODUCTION_SSH_HOST_KEY=ssh-ed25519 AAAA...
 ```
 
 The deploy trusts only this key for `SERVER_HOST` (`StrictHostKeyChecking=yes`, no `ssh-keyscan`),
-and fails if the variable is empty. It is the same droplet, and the same value, as in progrev-stories.
+and fails if the variable is empty. `scripts/pin_ssh_host_key.sh` writes that pin and an
+`~/.ssh/config` block so later `ssh`/`scp` calls stay strict. Both SSH jobs, including
+`prune-images`, check out the repository so that script is on disk. It is the same droplet,
+and the same value, as in progrev-stories.
 Read it on the server with `cut -d' ' -f1,2 /etc/ssh/ssh_host_ed25519_key.pub`, and compare the
 fingerprint (`ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub`) with the one the deploy log prints
 in "Pin SSH host key". Deploys fail from the moment the server's host key changes until the
@@ -294,7 +297,8 @@ away, then re-run the deploy. No `ssh-keyscan` step is needed for the workflow.
 The pin step overwrites `~/.ssh/known_hosts` with this one entry, so any other host these jobs
 ssh to (for example `git@github.com`) needs its own pinned line. `SERVER_HOST` is written as is,
 so SSH must stay on port 22; a non-default port needs the `[host]:port` form in that line.
-`scripts/check_deploy_ssh_pin.sh` blocks changes that bring `ssh-keyscan` back or drop strict checking.
+`scripts/check_deploy_ssh_pin.sh` scans every workflow under `.github/workflows/` and blocks
+changes that bring `ssh-keyscan` back or drop strict checking.
 
 #### GitHub Token (automatic)
 The `GITHUB_TOKEN` is automatically provided by GitHub Actions.
