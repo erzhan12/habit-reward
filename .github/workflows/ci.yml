@@ -3,17 +3,22 @@ name: CI
 # YER-238: run lint and tests on every pull request, before merge. Until now
 # they ran only inside deploy-caddy.yml after a push to main, so a broken
 # change was found only when the production deploy failed.
+# YER-250: deploy-caddy.yml calls this workflow, so the deploy gate cannot
+# drift from the PR checks.
 on:
   pull_request:
   workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read
 
-# A new push to the same PR supersedes the previous run.
+# A new push to the same PR supersedes the previous run. Include the event
+# name so a deploy's workflow_call run cannot cancel PR CI, and do not cancel
+# in-progress workflow_call runs (the deploy job waits on them).
 concurrency:
-  group: ci-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  group: ci-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   backend:

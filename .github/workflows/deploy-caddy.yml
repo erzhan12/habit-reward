@@ -35,75 +35,35 @@ env:
   IMAGE_NAME: ${{ github.repository }}
 
 jobs:
-  test:
-    name: Run Tests
+  # YER-203: build and deploy wait for this job, so a workflow that lost
+  # the SSH host key pin never reaches the server.
+  ssh-pin:
+    name: Verify deploy SSH host key pin
     runs-on: ubuntu-latest
-
+    timeout-minutes: 5
+    permissions:
+      contents: read
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
 
-      # YER-203: build and deploy wait for this job, so a workflow that lost
-      # the SSH host key pin never reaches the server.
       - name: Verify deploy SSH host key pin
         run: bash scripts/check_deploy_ssh_pin.sh
 
-      - name: Set up Python
-        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
-        with:
-          python-version: '3.13'
-
-      - name: Set up Node
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
-        with:
-          node-version: '20'
-
-      - name: Install uv
-        run: |
-          curl -LsSf https://astral.sh/uv/install.sh | sh
-          echo "$HOME/.cargo/bin" >> $GITHUB_PATH
-
-      - name: Install dependencies
-        run: |
-          uv pip install --system ".[dev]"
-
-      - name: Run Django migrations
-        run: python manage.py migrate --noinput
-        env:
-          # Dummy but strong (YER-240): settings.py refuses weak keys.
-          SECRET_KEY: ci-only-dummy-key-not-secret-0123456789abcdefghijklmnop
-          DATABASE_URL: sqlite:///test.db
-          TELEGRAM_BOT_TOKEN: test-token-not-real
-          DEBUG: "True"
-
-      - name: Run tests
-        run: pytest tests/ -v -m "not local_only"
-        env:
-          # Dummy but strong (YER-240): settings.py refuses weak keys.
-          SECRET_KEY: ci-only-dummy-key-not-secret-0123456789abcdefghijklmnop
-          DATABASE_URL: sqlite:///test.db
-          TELEGRAM_BOT_TOKEN: test-token-not-real
-          DEBUG: "True"
-          CI: "true"
-
-      - name: Install frontend dependencies
-        working-directory: frontend
-        run: npm ci
-
-      - name: Run frontend login tests
-        working-directory: frontend
-        # Pin tool versions to keep CI deterministic even when executed via npx.
-        run: >
-          npx --yes
-          --package vitest@3.0.7
-          --package @vue/test-utils@2.4.6
-          --package jsdom@26.0.0
-          vitest run tests/Login.spec.js --environment jsdom
+  # YER-250: same ruff, pytest, vitest, frontend build and Caddyfile checks
+  # as pull-request CI. Keep this a workflow call so the two gates cannot drift.
+  test:
+    name: Run Tests
+    uses: ./.github/workflows/ci.yml
+    permissions:
+      contents: read
 
   build:
     name: Build Docker Image
     runs-on: ubuntu-latest
-    needs: test
+    needs: [ssh-pin, test]
     permissions:
       contents: read
       packages: write

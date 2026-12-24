@@ -13,7 +13,7 @@ uv run ruff check src/ tests/ --fix     # Auto-fix
 ```
 
 Rules are pinned in `pyproject.toml` (`[tool.ruff.lint] select`); `make lint` and CI
-(`.github/workflows/ci.yml`, every PR) use the same config.
+(`.github/workflows/ci.yml`, every PR and the deploy test gate) use the same config.
 
 ## Test
 ```bash
