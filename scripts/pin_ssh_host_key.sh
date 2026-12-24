@@ -37,11 +37,13 @@ chmod 700 "$HOME/.ssh"
 printf '%s %s %s\n' "$SERVER_HOST" "$key_type" "$key_blob" > "$HOME/.ssh/known_hosts"
 chmod 600 "$HOME/.ssh/known_hosts"
 # One Host block replaces the repeated -o flags on every ssh/scp call.
+# Both SSH jobs pass a single ssh-private-key to webfactory/ssh-agent, which
+# loads the key into the agent and does not need extra ~/.ssh/config entries.
 # Overwrite so a leftover config cannot weaken the pin.
 cat > "$HOME/.ssh/config" <<EOF
 Host *
   StrictHostKeyChecking yes
-  UserKnownHostsFile $HOME/.ssh/known_hosts
+  UserKnownHostsFile "$HOME/.ssh/known_hosts"
 EOF
 chmod 600 "$HOME/.ssh/config"
 # Fails on a malformed key; prints the fingerprint for the log.

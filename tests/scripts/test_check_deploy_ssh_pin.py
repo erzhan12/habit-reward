@@ -1,5 +1,6 @@
 """Tests for scripts/check_deploy_ssh_pin.sh (YER-203 / YER-244 SSH pin guard)."""
 
+import os
 import shutil
 import subprocess
 from pathlib import Path
@@ -71,6 +72,15 @@ def test_chained_ssh_keyscan_fails(tmp_path: Path) -> None:
     assert run_guard(path).returncode == 1
 
 
+def test_harmless_ssh_mention_in_other_workflow_passes(tmp_path: Path) -> None:
+    other = tmp_path / "notes.yml"
+    other.write_text(
+        "jobs:\n  x:\n    steps:\n      - name: Run command via ssh\n        run: echo ok\n"
+    )
+    result = run_guard(other)
+    assert result.returncode == 0, result.stdout + result.stderr
+
+
 def test_ssh_keyscan_in_another_workflow_fails(tmp_path: Path) -> None:
     other = tmp_path / "ci.yml"
     other.write_text("jobs:\n  x:\n    steps:\n      - run: ssh-keyscan example.com\n")
@@ -111,14 +121,20 @@ def test_env_upload_before_pin_fails(tmp_path: Path) -> None:
     assert "pin_ssh_host_key.sh" in result.stdout
 
 
-def test_accept_new_fails(tmp_path: Path) -> None:
+@pytest.mark.parametrize(
+    "value",
+    ["accept-new", "false", "No", "off", "ask"],
+)
+def test_non_strict_host_key_checking_fails(tmp_path: Path, value: str) -> None:
     path = variant(
         tmp_path,
         "ssh -o ServerAliveInterval=15",
-        "ssh -o StrictHostKeyChecking=accept-new -o ServerAliveInterval=15",
+        f"ssh -o StrictHostKeyChecking={value} -o ServerAliveInterval=15",
         1,
     )
-    assert run_guard(path).returncode == 1
+    result = run_guard(path)
+    assert result.returncode == 1
+    assert "weakens host key checking" in result.stdout
 
 
 def test_override_after_strict_option_fails(tmp_path: Path) -> None:
@@ -141,6 +157,42 @@ def test_dev_null_known_hosts_fails(tmp_path: Path) -> None:
         1,
     )
     assert run_guard(path).returncode == 1
+
+
+def test_custom_known_hosts_file_fails(tmp_path: Path) -> None:
+    path = variant(
+        tmp_path,
+        "-o ServerAliveInterval=15",
+        "-o ServerAliveInterval=15 -o UserKnownHostsFile=/tmp/x",
+        1,
+    )
+    result = run_guard(path)
+    assert result.returncode == 1
+    assert "UserKnownHostsFile" in result.stdout
+
+
+def test_ssh_dash_f_fails(tmp_path: Path) -> None:
+    path = variant(
+        tmp_path,
+        "ssh -o ServerAliveInterval=15",
+        "ssh -F /dev/null -o ServerAliveInterval=15",
+        1,
+    )
+    result = run_guard(path)
+    assert result.returncode == 1
+    assert "ssh/scp -F" in result.stdout
+
+
+def test_global_known_hosts_file_fails(tmp_path: Path) -> None:
+    path = variant(
+        tmp_path,
+        "-o ServerAliveInterval=15",
+        "-o ServerAliveInterval=15 -o GlobalKnownHostsFile=/tmp/extra",
+        1,
+    )
+    result = run_guard(path)
+    assert result.returncode == 1
+    assert "GlobalKnownHostsFile" in result.stdout
 
 
 def test_missing_host_key_variable_fails(tmp_path: Path) -> None:
@@ -239,6 +291,26 @@ def test_multiline_call_before_pin_fails(tmp_path: Path) -> None:
         1,
     )
     assert run_guard(path).returncode == 1
+
+
+def test_weakened_pin_script_fails(tmp_path: Path) -> None:
+    weak = tmp_path / "pin_ssh_host_key.sh"
+    weak.write_text(
+        "#!/usr/bin/env bash\n"
+        "Host *\n"
+        "  StrictHostKeyChecking no\n"
+        "  UserKnownHostsFile /tmp/x\n"
+    )
+    result = subprocess.run(
+        ["bash", str(SCRIPT), str(WORKFLOW)],
+        capture_output=True,
+        text=True,
+        check=False,
+        cwd=ROOT,
+        env={**os.environ, "PIN_SSH_HOST_KEY_SCRIPT": str(weak)},
+    )
+    assert result.returncode == 1
+    assert "weakens host key checking" in result.stdout or "UserKnownHostsFile" in result.stdout
 
 
 def test_large_workflow_still_detects_keyscan(tmp_path: Path) -> None:

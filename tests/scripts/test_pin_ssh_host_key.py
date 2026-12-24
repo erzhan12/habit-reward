@@ -75,7 +75,8 @@ def test_valid_key_writes_known_hosts_and_strict_config(tmp_path: Path) -> None:
     assert mode == 0o600
     config = ssh_config(tmp_path).read_text()
     assert "StrictHostKeyChecking yes" in config
-    assert f"UserKnownHostsFile {tmp_path / 'home' / '.ssh' / 'known_hosts'}" in config
+    known = tmp_path / "home" / ".ssh" / "known_hosts"
+    assert f'UserKnownHostsFile "{known}"' in config
     assert "SHA256:" in result.stdout or "SHA256:" in result.stderr
 
 
@@ -146,3 +147,21 @@ def test_rsa_and_ecdsa_keys_are_accepted(tmp_path: Path, key_type: str) -> None:
     result = run_pin(tmp_path, key=key)
     assert result.returncode == 0, result.stdout + result.stderr
     assert known_hosts(tmp_path).read_text() == f"{HOST} {key}\n"
+
+
+def test_overwrites_a_weak_ssh_config(tmp_path: Path) -> None:
+    home_ssh = tmp_path / "home" / ".ssh"
+    home_ssh.mkdir(parents=True)
+    ssh_config(tmp_path).write_text("Host *\n  StrictHostKeyChecking no\n")
+    key = host_key_line(tmp_path)
+    result = run_pin(tmp_path, key=key)
+    assert result.returncode == 0, result.stdout + result.stderr
+    config = ssh_config(tmp_path).read_text()
+    assert "StrictHostKeyChecking yes" in config
+    assert "StrictHostKeyChecking no" not in config
+
+
+def test_ssh_keygen_rejects_base64_that_is_not_a_key(tmp_path: Path) -> None:
+    result = run_pin(tmp_path, key="ssh-ed25519 AAAA")
+    assert result.returncode != 0
+    assert known_hosts(tmp_path).exists()

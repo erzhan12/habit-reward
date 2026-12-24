@@ -3,18 +3,22 @@
 # With no argument, scans every .github/workflows/*.yml (and *.yaml). A file
 # argument checks that file; a directory argument scans the YAML files in it.
 #
-# Every scanned workflow fails on ssh-keyscan, StrictHostKeyChecking=no /
-# accept-new / off, or UserKnownHostsFile=/dev/null.
-# The deploy workflow (and any file that runs ssh/scp) must also bind
-# vars.PRODUCTION_SSH_HOST_KEY in both SSH jobs, call scripts/pin_ssh_host_key.sh
-# before the first ssh/scp in those jobs, and keep that script writing
-# StrictHostKeyChecking yes plus UserKnownHostsFile for ~/.ssh/known_hosts.
-# ssh/scp after sudo, env, xargs, or command count as calls.
+# Every scanned workflow fails on ssh-keyscan, on StrictHostKeyChecking values
+# other than yes/true, on a UserKnownHostsFile other than the pinned
+# ~/.ssh/known_hosts, on GlobalKnownHostsFile, and on ssh/scp -F (which would
+# skip the pin config).
+# The deploy workflow (and any file that binds PRODUCTION_SSH_HOST_KEY or calls
+# the pin script) must also bind vars.PRODUCTION_SSH_HOST_KEY in both SSH jobs,
+# call scripts/pin_ssh_host_key.sh before the first ssh/scp in those jobs, and
+# keep that script writing StrictHostKeyChecking yes plus UserKnownHostsFile
+# for ~/.ssh/known_hosts.
+# ssh/scp after sudo, env, xargs, or command count as calls when those prefixes
+# sit at a command position.
 # Comments are skipped. Lines ending in a backslash are joined first.
 set -euo pipefail
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
-PIN_SCRIPT="$ROOT/scripts/pin_ssh_host_key.sh"
+PIN_SCRIPT="${PIN_SSH_HOST_KEY_SCRIPT:-$ROOT/scripts/pin_ssh_host_key.sh}"
 DEPLOY_WORKFLOW=".github/workflows/deploy-caddy.yml"
 
 extract_code() {
@@ -25,15 +29,59 @@ extract_code() {
     END { if (buf != "") print buf }'
 }
 
-# Command positions: line start, after | & ; ( or $(, rsync -e ssh, and after
-# sudo / env / xargs / command (with optional flags or VAR=value words).
-CALLS='(^[[:space:]]*|[|&;(][[:space:]]*|-e[[:space:]]+"?|(^|[[:space:]])(sudo|env|xargs|command)([[:space:]]+[^[:space:]]+)*[[:space:]]+)(ssh|scp)([[:space:]"]|$)'
-KEYSCAN='(^[[:space:]]*|[|;&(][[:space:]]*|run:[[:space:]]+|(sudo|env|xargs|command)([[:space:]]+[^[:space:]]+)*[[:space:]]+)ssh-keyscan([[:space:]]|$)'
-WEAK='StrictHostKeyChecking[[:space:]="'"'"']+(no|accept-new|off)|UserKnownHostsFile[[:space:]="'"'"']+/dev/null'
+# Command positions: line start, after | & ; ( or $(, run:, rsync -e ssh, and
+# sudo / env / xargs / command only at those same positions.
+CMD_POS='(^[[:space:]]*|[|&;(][[:space:]]*|run:[[:space:]]+|-e[[:space:]]+"?)'
+WRAP='((sudo|env|xargs|command)([[:space:]]+[^[:space:]]+)*[[:space:]]+)?'
+CALLS="${CMD_POS}${WRAP}(ssh|scp)([[:space:]\"']|$)"
+KEYSCAN="${CMD_POS}${WRAP}ssh-keyscan([[:space:]]|$)"
+PINNED_KNOWN_HOSTS='^"?(\$HOME|\$\{HOME\}|~)/\.ssh/known_hosts"?$'
 
 fail() {
   echo "::error file=$1::$2"
   exit 1
+}
+
+strip_quotes() {
+  local val=$1
+  val=${val#\"}
+  val=${val%\"}
+  val=${val#\'}
+  val=${val%\'}
+  printf '%s' "$val"
+}
+
+check_host_key_options() {
+  local f=$1
+  local code=$2
+  local raw val
+
+  while IFS= read -r raw; do
+    [ -z "$raw" ] && continue
+    val=$(strip_quotes "$raw")
+    case "${val,,}" in
+      yes|true) ;;
+      *) fail "$f" "weakens host key checking (StrictHostKeyChecking=$val)" ;;
+    esac
+  done < <(grep -Eio 'StrictHostKeyChecking[[:space:]="'"'"']+[^[:space:]"'"'"']+' <<< "$code" \
+    | sed -E 's/.*[Ss]trict[Hh]ost[Kk]ey[Cc]hecking[[:space:]="'"'"']+//')
+
+  while IFS= read -r raw; do
+    [ -z "$raw" ] && continue
+    val=$(strip_quotes "$raw")
+    if ! grep -Eq "$PINNED_KNOWN_HOSTS" <<< "$val"; then
+      fail "$f" "UserKnownHostsFile must be the pinned ~/.ssh/known_hosts (found $val)"
+    fi
+  done < <(grep -Eio 'UserKnownHostsFile[[:space:]="'"'"']+[^[:space:]"'"'"']+' <<< "$code" \
+    | sed -E 's/.*[Uu]ser[Kk]nown[Hh]osts[Ff]ile[[:space:]="'"'"']+//')
+
+  if grep -Eiq 'GlobalKnownHostsFile' <<< "$code"; then
+    fail "$f" "GlobalKnownHostsFile can add unpinned host keys"
+  fi
+
+  if grep -E "$CALLS" <<< "$code" | grep -Eq '(^|[[:space:]])-F([[:space:]]|$|=|/|[^[:space:]])'; then
+    fail "$f" "ssh/scp -F skips the pinned ~/.ssh/config"
+  fi
 }
 
 check_common() {
@@ -42,9 +90,7 @@ check_common() {
   if grep -Eq "$KEYSCAN" <<< "$code"; then
     fail "$f" "reintroduced a runtime ssh-keyscan (trust on first use); pin vars.PRODUCTION_SSH_HOST_KEY instead"
   fi
-  if grep -Eiq "$WEAK" <<< "$code"; then
-    fail "$f" "weakens host key checking (StrictHostKeyChecking=no/accept-new/off or UserKnownHostsFile=/dev/null)"
-  fi
+  check_host_key_options "$f" "$code"
 }
 
 check_pin_script() {
@@ -57,9 +103,7 @@ check_pin_script() {
   if grep -Eq "$KEYSCAN" <<< "$pin"; then
     fail "$PIN_SCRIPT" "pin script must not run ssh-keyscan"
   fi
-  if grep -Eiq "$WEAK" <<< "$pin"; then
-    fail "$PIN_SCRIPT" "pin script weakens host key checking"
-  fi
+  check_host_key_options "$PIN_SCRIPT" "$pin"
   if ! grep -Eq 'StrictHostKeyChecking[[:space:]]+yes' <<< "$pin" \
      || ! grep -Eq 'UserKnownHostsFile[[:space:]]+' <<< "$pin" \
      || ! grep -Fq '.ssh/known_hosts' <<< "$pin"; then
@@ -94,7 +138,7 @@ check_job_order() {
         job_checkout = 1
         prune_checkout = 1
       }
-      if ($0 ~ /scripts\/pin_ssh_host_key\.sh/) job_pinned = 1
+      if ($0 ~ /run:[[:space:]]+.*scripts\/pin_ssh_host_key\.sh/) job_pinned = 1
       if ($0 ~ calls) {
         job_has_ssh = 1
         if (!job_pinned) {
@@ -120,7 +164,7 @@ check_deploy() {
   if [ "${pins:-0}" -lt 2 ]; then
     fail "$f" "PRODUCTION_SSH_HOST_KEY: \${{ vars.PRODUCTION_SSH_HOST_KEY }} must be set in both SSH jobs (found ${pins:-0})"
   fi
-  pin_calls=$(grep -cF 'scripts/pin_ssh_host_key.sh' <<< "$code" || true)
+  pin_calls=$(grep -cE 'run:[[:space:]]+.*scripts/pin_ssh_host_key\.sh' <<< "$code" || true)
   if [ "${pin_calls:-0}" -lt 2 ]; then
     fail "$f" "scripts/pin_ssh_host_key.sh must run in both SSH jobs (found ${pin_calls:-0})"
   fi
@@ -141,10 +185,10 @@ needs_deploy_checks() {
   if [ "$base" = "deploy-caddy.yml" ]; then
     return 0
   fi
-  if grep -Eq "$CALLS" <<< "$code"; then
+  if grep -Fq 'PRODUCTION_SSH_HOST_KEY' <<< "$code"; then
     return 0
   fi
-  if grep -Fq 'PRODUCTION_SSH_HOST_KEY' <<< "$code"; then
+  if grep -Eq 'run:[[:space:]]+.*scripts/pin_ssh_host_key\.sh' <<< "$code"; then
     return 0
   fi
   return 1
