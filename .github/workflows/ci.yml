@@ -89,3 +89,26 @@ jobs:
       - name: Production build
         working-directory: frontend
         run: npm run build
+
+  # Issue #149: one Caddy serves every *.habitreward.org site. Without this job
+  # an invalid Caddyfile is found only by `caddy reload` during the deploy.
+  caddyfile:
+    name: Caddyfile (caddy validate)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      # `validate` also loads the modules, so it catches bad values (a broken
+      # regex, a missing certificate file) that `adapt` accepts. Keep the image
+      # and the mount the same as in deployment/docker/docker-compose.yml.
+      - name: Validate Caddyfile
+        run: >
+          docker run --rm --network none
+          -v "$PWD/deployment/caddy:/etc/caddy:ro"
+          caddy:2-alpine
+          caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
