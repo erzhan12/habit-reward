@@ -76,13 +76,13 @@ RUN mkdir -p /app/staticfiles /app/static-dist /app/data && \
 USER botuser
 
 # Collect static files now rather than on every start.
-# /app/staticfiles is a bind mount in production, so the result is kept in
+# /app/staticfiles is a bind mount in production, so the result is moved to
 # /app/static-dist and the entrypoint copies it over. The key is a placeholder
 # for this step only; it is not stored in the image environment.
 RUN SECRET_KEY=build-only-placeholder-0123456789abcdefghijklmnopqrstuvwxyz \
     DATABASE_URL=sqlite:////tmp/build.sqlite3 \
     python manage.py collectstatic --noinput && \
-    cp -R staticfiles/. static-dist/
+    mv staticfiles/* static-dist/
 
 # Expose port
 EXPOSE 8000

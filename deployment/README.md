@@ -88,6 +88,8 @@ Container startup script that:
 - Starts Uvicorn
 - Sets the Telegram webhook in the background; a failure is retried and logged, and does not stop the site
 
+On a stop signal, requests still running after 3 seconds are cut off. A container started with another command skips migrations and the superuser check.
+
 #### `scripts/deploy-caddy.sh`
 Manual deployment script (fallback if GitHub Actions deployment fails) that:
 - Pulls the latest app image

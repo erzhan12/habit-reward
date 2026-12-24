@@ -2,7 +2,7 @@
 
 import logging
 from types import SimpleNamespace
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock, Mock, call, patch
 
 import pytest
 from django.contrib.auth import get_user_model
@@ -74,25 +74,53 @@ def test_webhook_failure_does_not_raise(bot):
     assert bot.get_webhook_info.await_count == len(start_web.WEBHOOK_ATTEMPT_DELAYS)
 
 
-@pytest.mark.parametrize("webhook_url", [None, WEBHOOK_URL])
-def test_database_is_ready_before_serving(settings, webhook_url):
-    settings.TELEGRAM_WEBHOOK_URL = webhook_url
-    order = []
-
-    def record(name):
-        return lambda *args, **kwargs: order.append(name)
-
+@pytest.fixture
+def startup(settings):
+    """The steps of start_web replaced with mocks that share one call log."""
+    settings.TELEGRAM_WEBHOOK_URL = WEBHOOK_URL
+    steps = Mock()
     with (
-        patch.object(start_web, "call_command", side_effect=record("migrate")),
-        patch.object(start_web, "ensure_superuser", side_effect=record("superuser")),
-        patch.object(start_web, "connections"),
-        patch.object(start_web.threading, "Thread") as thread,
-        patch.object(start_web.uvicorn, "run", side_effect=record("serve")) as run,
+        patch.object(start_web, "call_command", steps.migrate),
+        patch.object(start_web, "ensure_superuser", steps.superuser),
+        patch.object(start_web, "connections", steps.connections),
+        patch.object(start_web.threading, "Thread", steps.thread),
+        patch.object(start_web.uvicorn, "run", steps.serve),
     ):
-        call_command("start_web", host="0.0.0.0", port=9000)
+        yield steps
 
-    assert order == ["migrate", "superuser", "serve"]
-    assert thread.called is bool(webhook_url)
-    assert run.call_args.args == ("asgi:app",)
-    assert run.call_args.kwargs["host"] == "0.0.0.0"
-    assert run.call_args.kwargs["port"] == 9000
+
+def test_startup_order(startup):
+    call_command("start_web", host="0.0.0.0", port=9000)
+
+    assert startup.mock_calls == [
+        call.migrate("migrate", interactive=False),
+        call.superuser(),
+        call.connections.close_all(),
+        call.thread(
+            target=start_web.register_webhook,
+            args=(WEBHOOK_URL,),
+            name="telegram-webhook",
+            daemon=True,
+        ),
+        call.thread().start(),
+        call.serve(
+            "asgi:app",
+            host="0.0.0.0",
+            port=9000,
+            timeout_graceful_shutdown=start_web.GRACEFUL_SHUTDOWN_SECONDS,
+        ),
+    ]
+
+
+def test_no_webhook_thread_without_url(startup, settings):
+    settings.TELEGRAM_WEBHOOK_URL = None
+    call_command("start_web")
+    startup.thread.assert_not_called()
+    startup.serve.assert_called_once()
+
+
+def test_failed_migration_prevents_serving(startup):
+    startup.migrate.side_effect = RuntimeError("migration failed")
+    with pytest.raises(RuntimeError, match="migration failed"):
+        call_command("start_web")
+    startup.serve.assert_not_called()
