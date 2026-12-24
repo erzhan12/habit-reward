@@ -7,6 +7,7 @@ Generated for habit reward bot migration from Airtable to Django.
 import os
 import warnings
 from pathlib import Path
+
 import environ
 from django.core.exceptions import ImproperlyConfigured
 

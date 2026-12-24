@@ -42,6 +42,7 @@ class TestTimingJitter:
     def test_jitter_values_within_expected_range(self, mock_sleep):
         """10 sequential check_status calls produce jitter values in [0.05, 0.2]."""
         from django.core.cache import cache
+
         from src.web.services.web_login_service import WebLoginService
         from src.web.utils.sync import call_async
 
@@ -72,6 +73,7 @@ class TestTimingJitter:
         code path is bypassed.
         """
         from django.core.cache import cache
+
         from src.web.services.web_login_service import WebLoginService
         from src.web.utils.sync import call_async
 
@@ -99,6 +101,7 @@ class TestTimingJitter:
     def test_jitter_applied_to_pending_status(self, mock_sleep):
         """Pending status triggers jitter (timing-sensitive code path)."""
         from django.core.cache import cache
+
         from src.web.services.web_login_service import WebLoginService
         from src.web.utils.sync import call_async
 
@@ -117,6 +120,7 @@ class TestTimingJitter:
     def test_jitter_applied_to_expired_status(self, mock_sleep):
         """Expired status (no cache, no DB) triggers jitter."""
         from django.core.cache import cache
+
         from src.web.services.web_login_service import WebLoginService
         from src.web.utils.sync import call_async
 

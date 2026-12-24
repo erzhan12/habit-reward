@@ -2,55 +2,56 @@
 
 import html
 import logging
+
 from telegram import Update
 from telegram.ext import (
+    CallbackQueryHandler,
+    CommandHandler,
     ContextTypes,
     ConversationHandler,
-    CommandHandler,
-    CallbackQueryHandler,
     MessageHandler,
-    filters
+    filters,
 )
 
-from src.services.reward_service import reward_service
-from src.services.audit_log_service import audit_log_service
-from src.core.repositories import user_repository, reward_repository
 from src.bot.formatters import (
-    format_reward_progress_message,
-    format_rewards_list_message,
     format_claim_success_with_progress,
     format_claimed_rewards_message,
+    format_reward_progress_message,
+    format_rewards_list_message,
 )
 from src.bot.keyboards import (
     build_back_to_menu_keyboard,
     build_claimable_rewards_keyboard,
-    build_reward_cancel_keyboard,
-    build_reward_weight_keyboard,
-    build_reward_pieces_keyboard,
     build_recurring_keyboard,
+    build_reward_cancel_keyboard,
+    build_reward_confirmation_keyboard,
+    build_reward_edit_confirm_keyboard,
+    build_reward_edit_piece_value_keyboard,
+    build_reward_edit_pieces_keyboard,
+    build_reward_edit_recurring_keyboard,
+    build_reward_edit_weight_keyboard,
     # Dormant keyboards kept for potential future reactivation of piece_value editing
     build_reward_piece_value_keyboard,
-    build_reward_confirmation_keyboard,
-    build_rewards_menu_keyboard,
+    build_reward_pieces_keyboard,
+    build_reward_skip_cancel_keyboard,
+    build_reward_weight_keyboard,
     build_rewards_for_edit_keyboard,
     build_rewards_for_toggle_keyboard,
-    build_reward_skip_cancel_keyboard,
-    build_reward_edit_weight_keyboard,
-    build_reward_edit_pieces_keyboard,
-    build_reward_edit_piece_value_keyboard,
-    build_reward_edit_confirm_keyboard,
-    build_reward_edit_recurring_keyboard,
+    build_rewards_menu_keyboard,
 )
-from src.bot.messages import msg
-from src.bot.language import get_message_language_async, detect_language_from_telegram
-from src.bot.navigation import push_navigation, pop_navigation
+from src.bot.language import detect_language_from_telegram, get_message_language_async
 from src.bot.message_utils import schedule_message_delete
+from src.bot.messages import msg
+from src.bot.navigation import pop_navigation, push_navigation
 from src.config import (
     REWARD_NAME_MAX_LENGTH,
-    REWARD_WEIGHT_MIN,
+    REWARD_PIECES_MIN,
     REWARD_WEIGHT_MAX,
-    REWARD_PIECES_MIN
+    REWARD_WEIGHT_MIN,
 )
+from src.core.repositories import reward_repository, user_repository
+from src.services.audit_log_service import audit_log_service
+from src.services.reward_service import reward_service
 from src.utils.async_compat import maybe_await
 
 # Configure logging

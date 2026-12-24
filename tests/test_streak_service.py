@@ -1,11 +1,12 @@
 """Unit tests for streak service."""
 
-import pytest
 from datetime import date, timedelta
 from unittest.mock import Mock, patch
 
-from src.services.streak_service import StreakService
+import pytest
+
 from src.models.habit_log import HabitLog
+from src.services.streak_service import StreakService
 
 
 @pytest.fixture

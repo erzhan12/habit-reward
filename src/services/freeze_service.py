@@ -22,14 +22,19 @@ from django.conf import settings
 from django.core.cache import cache
 from django.db import IntegrityError, transaction
 
+from src.bot.timezone_utils import get_user_today
 from src.core.models import Habit, HabitFreezeEvent, HabitLog
 from src.core.repositories import (
     habit_freeze_event_repository,
     habit_log_repository,
     habit_repository,
 )
-from src.bot.timezone_utils import get_user_today
-from src.services.streak_service import StreakService, find_due_spend, freeze_usable_predicate, missed_days
+from src.services.streak_service import (
+    StreakService,
+    find_due_spend,
+    freeze_usable_predicate,
+    missed_days,
+)
 from src.services.transactions import ServiceBusyError, run_in_transaction
 
 logger = logging.getLogger(__name__)

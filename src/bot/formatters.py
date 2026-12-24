@@ -2,12 +2,12 @@
 
 import logging
 
-from src.models.habit_completion_result import HabitCompletionResult
-from src.models.reward_progress import RewardProgress, RewardStatus
-from src.models.reward import Reward
-from src.models.habit_log import HabitLog
-from src.config import settings
 from src.bot.messages import msg
+from src.config import settings
+from src.models.habit_completion_result import HabitCompletionResult
+from src.models.habit_log import HabitLog
+from src.models.reward import Reward
+from src.models.reward_progress import RewardProgress, RewardStatus
 from src.services.transactions import ServiceBusyError
 
 logger = logging.getLogger(__name__)

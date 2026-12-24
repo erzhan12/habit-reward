@@ -1,32 +1,33 @@
 """Menu handlers for the unified start menu and submenus."""
 
 import logging
+
 from telegram import Update
-from telegram.ext import ContextTypes, CallbackQueryHandler
+from telegram.ext import CallbackQueryHandler, ContextTypes
 
 from src.bot.formatters import format_service_error
-from src.bot.messages import msg
-from src.bot.language import get_message_language_async, set_user_language
 from src.bot.keyboards import (
-    build_start_menu_keyboard,
+    build_back_to_menu_keyboard,
     build_habits_menu_keyboard,
+    build_language_selection_keyboard,
     build_rewards_menu_keyboard,
     build_settings_keyboard,
-    build_language_selection_keyboard,
-    build_back_to_menu_keyboard,
+    build_start_menu_keyboard,
 )
+from src.bot.language import get_message_language_async, set_user_language
+from src.bot.messages import msg
 from src.bot.navigation import (
-    push_navigation,
-    pop_navigation,
     clear_navigation,
-    update_navigation_language,
     get_current_navigation,
+    pop_navigation,
+    push_navigation,
+    update_navigation_language,
 )
-from src.services.transactions import ServiceBusyError
-from src.services.habit_service import habit_service
-from src.utils.async_compat import maybe_await
+from src.bot.timezone_utils import get_user_timezone, get_user_today
 from src.core.repositories import user_repository
-from src.bot.timezone_utils import get_user_today, get_user_timezone
+from src.services.habit_service import habit_service
+from src.services.transactions import ServiceBusyError
+from src.utils.async_compat import maybe_await
 
 logger = logging.getLogger(__name__)
 
@@ -191,17 +192,15 @@ async def bridge_command_callback(update: Update, context: ContextTypes.DEFAULT_
     logger.info(f"🔀 Bridging menu callback '{data}' to command handler for user {telegram_id}")
 
     # Import handlers dynamically
-    from src.bot.main import help_command
-    from src.bot.handlers.streak_handler import streaks_command
-    from src.bot.handlers.habit_management_handler import (
-        add_habit_command
-    )
+    from src.bot.handlers.habit_management_handler import add_habit_command
     from src.bot.handlers.habit_revert_handler import habit_revert_command
     from src.bot.handlers.reward_handlers import (
+        claimed_rewards_command,
         list_rewards_command,
         my_rewards_command,
-        claimed_rewards_command,
     )
+    from src.bot.handlers.streak_handler import streaks_command
+    from src.bot.main import help_command
 
     # Create a mock message object that handlers can use
     # This mock will edit the original menu message instead of sending new ones

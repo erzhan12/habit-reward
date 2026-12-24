@@ -1,6 +1,7 @@
 """Unit tests for Django admin custom actions."""
 
 from datetime import date, timedelta
+
 from django.contrib.admin.sites import AdminSite
 from django.contrib.messages import get_messages
 from django.contrib.messages.storage.fallback import FallbackStorage
@@ -8,7 +9,7 @@ from django.contrib.sessions.middleware import SessionMiddleware
 from django.test import RequestFactory, TestCase
 
 from src.core.admin import HabitLogAdmin
-from src.core.models import User, Habit, Reward, RewardProgress, HabitLog, BotAuditLog
+from src.core.models import BotAuditLog, Habit, HabitLog, Reward, RewardProgress, User
 
 
 class TestRevertSelectedLogsAction(TestCase):

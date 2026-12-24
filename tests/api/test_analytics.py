@@ -1,7 +1,7 @@
 """Tests for analytics API endpoints."""
 
 from datetime import date
-from unittest.mock import patch, AsyncMock, MagicMock
+from unittest.mock import AsyncMock, MagicMock, patch
 
 from src.models.analytics import (
     DailyCompletion,

@@ -1,6 +1,6 @@
 """Tests for user endpoints."""
 
-from unittest.mock import patch, AsyncMock
+from unittest.mock import AsyncMock, patch
 
 
 class TestGetCurrentUser:

@@ -7,7 +7,8 @@ Random draws are forced by patching the module-level ``random`` of reward_servic
 
 import asyncio
 from contextlib import contextmanager
-from datetime import date, datetime, timedelta, timezone as dt_timezone
+from datetime import date, datetime, timedelta
+from datetime import timezone as dt_timezone
 from unittest.mock import patch
 
 import pytest

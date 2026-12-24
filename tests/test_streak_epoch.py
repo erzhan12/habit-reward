@@ -6,7 +6,8 @@ is rewritten, so historical "longest streak" stats survive.
 """
 
 import importlib
-from datetime import date, datetime, timedelta, timezone as dt_timezone
+from datetime import date, datetime, timedelta
+from datetime import timezone as dt_timezone
 from unittest.mock import patch
 
 import pytest

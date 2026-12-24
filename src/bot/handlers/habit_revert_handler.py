@@ -1,6 +1,7 @@
 """Handlers for /revert_habit command."""
 
 import logging
+
 from telegram import Update
 from telegram.ext import (
     CallbackQueryHandler,
@@ -9,13 +10,13 @@ from telegram.ext import (
     ConversationHandler,
 )
 
+from src.bot.formatters import format_service_error
 from src.bot.keyboards import (
     build_back_to_menu_keyboard,
     build_habit_revert_keyboard,
     build_habits_menu_keyboard,
 )
 from src.bot.language import get_message_language_async
-from src.bot.formatters import format_service_error
 from src.bot.messages import msg
 from src.bot.navigation import get_current_navigation, pop_navigation
 from src.core.repositories import user_repository

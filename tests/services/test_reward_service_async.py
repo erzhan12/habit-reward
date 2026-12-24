@@ -1,12 +1,13 @@
 """Async regression tests for reward service."""
 
-import pytest
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
-from src.services.reward_service import RewardService
+import pytest
+
+from src.core.models import Reward, User
 from src.core.repositories import RewardRepository
-from src.core.models import User, Reward
+from src.services.reward_service import RewardService
 
 
 class ExplodingProgress:
@@ -137,9 +138,10 @@ async def test_reward_progress_repository_no_n_plus_one_queries() -> None:
     This integration test ensures that fetching reward progress doesn't
     cause a separate query for each reward.
     """
-    from src.core.repositories import RewardProgressRepository
-    from src.core.models import RewardProgress
     from django.db import connection, reset_queries
+
+    from src.core.models import RewardProgress
+    from src.core.repositories import RewardProgressRepository
 
     # Create test user
     user = await User.objects.acreate(
@@ -202,8 +204,8 @@ async def test_get_ever_claimed_by_user_filters_correctly() -> None:
       - non-recurring (inactive) claimed   → included (times_claimed=1)
       - recurring claimed=False, times_claimed=3 → included
     """
-    from src.core.repositories import RewardProgressRepository
     from src.core.models import RewardProgress
+    from src.core.repositories import RewardProgressRepository
 
     user = await User.objects.acreate(
         telegram_id="777666555",

@@ -2,7 +2,8 @@
 
 from datetime import date
 
-from pydantic import BaseModel, Field, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
+
 from src.models.reward import Reward
 from src.models.reward_progress import RewardProgress
 

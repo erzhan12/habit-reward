@@ -9,7 +9,15 @@ from fastapi.middleware.cors import CORSMiddleware
 from src.api.config import api_settings
 from src.api.exceptions import setup_exception_handlers
 from src.api.middleware.logging import LoggingMiddleware
-from src.api.v1.routers import auth, users, habits, rewards, habit_logs, streaks, analytics
+from src.api.v1.routers import (
+    analytics,
+    auth,
+    habit_logs,
+    habits,
+    rewards,
+    streaks,
+    users,
+)
 from src.realtime.websocket import router as ws_router
 
 logger = logging.getLogger(__name__)

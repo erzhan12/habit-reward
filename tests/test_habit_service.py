@@ -1,14 +1,15 @@
 """Unit tests for habit service."""
 
-import pytest
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
-from src.services.habit_service import HabitService
-from src.models.user import User
+import pytest
+
 from src.models.habit import Habit
-from src.models.reward import Reward
 from src.models.habit_completion_result import HabitCompletionResult
+from src.models.reward import Reward
+from src.models.user import User
+from src.services.habit_service import HabitService
 from tests.completion_helpers import patch_commit, patch_revert
 
 
@@ -411,7 +412,10 @@ class TestRewardChanceInputs:
     @pytest.mark.asyncio
     async def test_weight_and_user_probability_do_not_change_roll(self, weight, no_reward_prob):
         from asgiref.sync import sync_to_async
-        from src.core.models import Habit as HabitORM, HabitLog as HabitLogORM, User as UserORM
+
+        from src.core.models import Habit as HabitORM
+        from src.core.models import HabitLog as HabitLogORM
+        from src.core.models import User as UserORM
         from src.services.reward_service import RewardService
 
         def _setup():

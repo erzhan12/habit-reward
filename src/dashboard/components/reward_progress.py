@@ -1,10 +1,11 @@
 """Reward progress cards component for Streamlit dashboard."""
 
 import asyncio
+
 import streamlit as st
 
-from src.core.repositories import reward_repository, reward_progress_repository
 from src.core.models import RewardProgress
+from src.core.repositories import reward_progress_repository, reward_repository
 
 
 def render_reward_progress(user_id: int):

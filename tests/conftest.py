@@ -1,6 +1,7 @@
 """Pytest configuration for Django integration."""
 
 import os
+
 import pytest
 from django.test import override_settings
 

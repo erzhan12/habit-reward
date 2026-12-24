@@ -2,35 +2,36 @@
 
 import logging
 from datetime import date, timedelta
+
 from telegram import Update
 from telegram.ext import (
+    CallbackQueryHandler,
+    CommandHandler,
     ContextTypes,
     ConversationHandler,
-    CommandHandler,
-    CallbackQueryHandler,
     MessageHandler,
-    filters
+    filters,
 )
 
-from src.services.transactions import ServiceBusyError
-from src.services.habit_service import habit_service
-from src.services.nlp_service import nlp_service
+from src.bot.formatters import format_habit_completion_message, format_service_error
 from src.bot.keyboards import (
-    build_habit_selection_keyboard,
     build_back_to_menu_keyboard,
+    build_backdate_confirmation_keyboard,
     build_completion_date_options_keyboard,
     build_date_picker_keyboard,
-    build_backdate_confirmation_keyboard,
+    build_habit_selection_keyboard,
 )
-from src.bot.formatters import format_habit_completion_message, format_service_error
-from src.core.repositories import user_repository
-from src.bot.messages import msg
 from src.bot.language import (
-    get_message_language_async,
     detect_language_from_telegram,
+    get_message_language_async,
 )
+from src.bot.messages import msg
+from src.bot.timezone_utils import get_user_timezone, get_user_today
+from src.core.repositories import user_repository
+from src.services.habit_service import habit_service
+from src.services.nlp_service import nlp_service
+from src.services.transactions import ServiceBusyError
 from src.utils.async_compat import maybe_await
-from src.bot.timezone_utils import get_user_today, get_user_timezone
 
 # Configure logging
 logger = logging.getLogger(__name__)

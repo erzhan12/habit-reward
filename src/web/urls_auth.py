@@ -4,11 +4,11 @@ from django.conf import settings
 from django.urls import path
 
 from src.web.views.auth import (
-    login_page,
-    logout_view,
+    bot_login_complete,
     bot_login_request,
     bot_login_status,
-    bot_login_complete,
+    login_page,
+    logout_view,
 )
 
 urlpatterns = [

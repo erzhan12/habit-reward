@@ -1,15 +1,16 @@
 """Tests for timezone-aware behavior in habit_service."""
 
-import pytest
 from datetime import date, datetime, timezone
 from unittest.mock import patch
 
-from src.services.habit_service import HabitService
-from src.models.user import User
+import pytest
+
 from src.models.habit import Habit
+from src.models.habit_completion_result import HabitCompletionResult
 from src.models.reward import Reward
 from src.models.reward_progress import RewardProgress, RewardStatus
-from src.models.habit_completion_result import HabitCompletionResult
+from src.models.user import User
+from src.services.habit_service import HabitService
 from tests.completion_helpers import patch_commit
 
 

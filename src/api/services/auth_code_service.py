@@ -1,12 +1,16 @@
 """Auth code service for secure API login."""
 
+import hashlib
 import logging
 import secrets
-import hashlib
-from datetime import datetime, timezone, timedelta
+from datetime import datetime, timedelta, timezone
 
-from src.core.repositories import auth_code_repository, user_repository, api_key_repository
-from src.core.models import User, AuthCode, APIKey
+from src.core.models import APIKey, AuthCode, User
+from src.core.repositories import (
+    api_key_repository,
+    auth_code_repository,
+    user_repository,
+)
 from src.utils.async_compat import maybe_await
 
 logger = logging.getLogger(__name__)

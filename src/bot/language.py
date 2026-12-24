@@ -1,8 +1,9 @@
 """Language detection and management utilities."""
 
 import logging
-from telegram import Update
+
 from asgiref.sync import async_to_sync
+from telegram import Update
 
 from src.config import settings
 from src.core.repositories import user_repository as default_user_repository

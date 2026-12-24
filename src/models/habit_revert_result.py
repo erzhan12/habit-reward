@@ -1,6 +1,6 @@
 """Result model for habit revert responses."""
 
-from pydantic import BaseModel, Field, ConfigDict, computed_field
+from pydantic import BaseModel, ConfigDict, Field, computed_field
 
 from src.models.reward_progress import RewardProgress as RewardProgressModel
 

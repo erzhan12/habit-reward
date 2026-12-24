@@ -2,6 +2,7 @@
 # ruff: noqa: E402
 
 import os
+
 import django
 
 # Configure Django before any imports that use Django models
@@ -9,16 +10,16 @@ os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'src.habit_reward_project.settin
 django.setup()
 
 import asyncio
+
 import streamlit as st
 
 from src.config import settings
 from src.core.repositories import user_repository
+from src.dashboard.components.actionable_rewards import render_actionable_rewards
 from src.dashboard.components.habit_logs import render_habit_logs
 from src.dashboard.components.reward_progress import render_reward_progress
-from src.dashboard.components.actionable_rewards import render_actionable_rewards
 from src.dashboard.components.stats_overview import render_stats_overview
 from src.dashboard.components.streak_chart import render_streak_chart
-
 
 # Page configuration
 st.set_page_config(

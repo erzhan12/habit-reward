@@ -1,7 +1,7 @@
 """Tests for streak endpoints."""
 
 from datetime import date
-from unittest.mock import patch, AsyncMock, MagicMock
+from unittest.mock import AsyncMock, MagicMock, patch
 
 from src.services.streak_service import StreakState
 

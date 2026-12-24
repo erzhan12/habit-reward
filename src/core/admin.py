@@ -1,10 +1,21 @@
 """Django admin configuration for habit reward models."""
 
 import logging
+
 from django.contrib import admin, messages
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
-from src.core.models import User, Habit, Reward, RewardProgress, HabitLog, HabitFreezeEvent, BotAuditLog, APIKey
+
 from src.bot.timezone_utils import get_user_today
+from src.core.models import (
+    APIKey,
+    BotAuditLog,
+    Habit,
+    HabitFreezeEvent,
+    HabitLog,
+    Reward,
+    RewardProgress,
+    User,
+)
 from src.services.freeze_service import freeze_service
 from src.services.habit_service import habit_service
 from src.services.transactions import ServiceBusyError, run_in_transaction_sync

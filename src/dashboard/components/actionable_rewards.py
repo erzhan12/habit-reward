@@ -1,9 +1,10 @@
 """Actionable rewards component with claim buttons."""
 
 import asyncio
+
 import streamlit as st
 
-from src.core.repositories import reward_repository, reward_progress_repository
+from src.core.repositories import reward_progress_repository, reward_repository
 from src.services.reward_service import reward_service
 
 

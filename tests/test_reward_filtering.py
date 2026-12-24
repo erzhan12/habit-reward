@@ -1,10 +1,11 @@
 """Unit tests for reward filtering and ordering in get_user_reward_progress()."""
 
-import pytest
 from unittest.mock import AsyncMock
 
-from src.services.reward_service import RewardService
+import pytest
+
 from src.models.reward_progress import RewardProgress
+from src.services.reward_service import RewardService
 
 
 def _make_progress(
@@ -165,7 +166,7 @@ class TestGetUserRewardProgress:
         Creates both an active and inactive reward with progress, then verifies
         the repository's reward__active=True filter excludes the inactive one.
         """
-        from src.core.models import User, Reward
+        from src.core.models import Reward, User
         from src.core.models import RewardProgress as DjangoRewardProgress
         from src.core.repositories import RewardProgressRepository
 
@@ -374,6 +375,7 @@ class TestGetUserRewardProgress:
         repository's alphabetical sort.
         """
         from types import SimpleNamespace
+
         from src.models.reward_progress import RewardStatus
 
         def _django_like(*, pieces_earned, pieces_required, reward_id, claimed=False):

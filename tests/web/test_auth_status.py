@@ -71,6 +71,7 @@ class TestAuthStatus:
     def test_token_cached_for_status_polling(self):
         """Service caches every token (wl_pending:) so status returns 'pending'."""
         from django.core.cache import cache
+
         from src.web.services.web_login_service import WebLoginService, _get_executor
 
         cache.clear()
@@ -96,6 +97,7 @@ class TestAuthStatus:
         """check_status returns 'pending' (not 500) when SQLite DB is locked."""
         from django.core.cache import cache
         from django.db import OperationalError
+
         from src.web.services.web_login_service import WebLoginService
         from src.web.utils.sync import call_async
 
@@ -116,6 +118,7 @@ class TestAuthStatus:
     def test_check_status_uses_cache_and_skips_db_when_cache_hit(self, mock_sleep):
         """Status check should avoid DB reads when cache already has state."""
         from django.core.cache import cache
+
         from src.web.services.web_login_service import WebLoginService
         from src.web.utils.sync import call_async
 
@@ -141,6 +144,7 @@ class TestAuthStatus:
     def test_check_status_applies_jitter(self, mock_sleep):
         """check_status calls asyncio.sleep with a random jitter value."""
         from django.core.cache import cache
+
         from src.web.services.web_login_service import WebLoginService
         from src.web.utils.sync import call_async
 
@@ -159,6 +163,7 @@ class TestAuthStatus:
     def test_cache_ttl_derived_from_expires_at(self):
         """Cache timeout is derived from expires_at, not a separate constant."""
         from django.core.cache import cache
+
         from src.web.services.web_login_service import WebLoginService, _get_executor
         from src.web.utils.sync import call_async
 
@@ -232,6 +237,7 @@ class TestConcurrentStatusChecks:
     def test_concurrent_status_checks_return_consistent_results(self, mock_sleep):
         """Multiple status checks for the same token all return the same result."""
         from django.core.cache import cache
+
         from src.core.models import WebLoginRequest
         from src.web.services.web_login_service import WebLoginService
         from src.web.utils.sync import call_async

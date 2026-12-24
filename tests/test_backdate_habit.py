@@ -1,16 +1,17 @@
 """Unit tests for backdate habit completion feature."""
 
-import pytest
 from datetime import date, timedelta
-from unittest.mock import AsyncMock, patch, MagicMock
+from unittest.mock import AsyncMock, MagicMock, patch
 
+import pytest
+
+from src.core.repositories import HabitLogRepository
+from src.models.habit import Habit
+from src.models.habit_log import HabitLog
+from src.models.reward import Reward
+from src.models.user import User
 from src.services.habit_service import HabitService
 from src.services.streak_service import StreakService
-from src.core.repositories import HabitLogRepository
-from src.models.user import User
-from src.models.habit import Habit
-from src.models.reward import Reward
-from src.models.habit_log import HabitLog
 
 
 @pytest.fixture

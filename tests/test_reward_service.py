@@ -1,11 +1,12 @@
 """Unit tests for reward service."""
 
-import pytest
-from unittest.mock import Mock, AsyncMock, patch
+from unittest.mock import AsyncMock, Mock, patch
 
-from src.services.reward_service import RewardService
+import pytest
+
 from src.models.reward import Reward
 from src.models.reward_progress import RewardProgress, RewardStatus
+from src.services.reward_service import RewardService
 
 
 @pytest.fixture

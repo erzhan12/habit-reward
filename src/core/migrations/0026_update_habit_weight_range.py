@@ -9,8 +9,8 @@ Values that were already 0 remain 0. Users should review their habit weights
 after this migration to ensure the mapped values match their intent.
 """
 
-from django.db import migrations, models
 import django.core.validators
+from django.db import migrations, models
 
 
 def reset_habit_weights(apps, schema_editor):

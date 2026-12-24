@@ -1,9 +1,10 @@
 """Django management command to set Telegram webhook URL."""
 
 import asyncio
-from django.core.management.base import BaseCommand
-from django.conf import settings
+
 import telegram
+from django.conf import settings
+from django.core.management.base import BaseCommand
 
 
 class Command(BaseCommand):

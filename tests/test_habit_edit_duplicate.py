@@ -1,9 +1,13 @@
+from unittest.mock import AsyncMock, Mock, patch
+
 import pytest
-from unittest.mock import Mock, AsyncMock, patch
-from telegram import Update, Message, User as TelegramUser
+from telegram import Message, Update
+from telegram import User as TelegramUser
+
 from src.bot.messages import msg
 from src.config import settings
 from src.models.user import User
+
 
 @pytest.fixture(params=settings.supported_languages)
 def language(request):
@@ -55,7 +59,10 @@ class TestEditHabitNameDuplicate:
         language
     ):
         """Entering an existing habit name (different from current) should show friendly error."""
-        from src.bot.handlers.habit_management_handler import habit_edit_name_received, AWAITING_EDIT_NAME
+        from src.bot.handlers.habit_management_handler import (
+            AWAITING_EDIT_NAME,
+            habit_edit_name_received,
+        )
 
         mock_lang.return_value = language
         mock_user_repo.get_by_telegram_id.return_value = mock_active_user
@@ -104,7 +111,10 @@ class TestEditHabitNameDuplicate:
         language
     ):
         """Entering the SAME name as the habit being edited should be allowed."""
-        from src.bot.handlers.habit_management_handler import habit_edit_name_received, AWAITING_EDIT_WEIGHT
+        from src.bot.handlers.habit_management_handler import (
+            AWAITING_EDIT_WEIGHT,
+            habit_edit_name_received,
+        )
 
         mock_lang.return_value = language
         mock_user_repo.get_by_telegram_id.return_value = mock_active_user

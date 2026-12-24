@@ -1,23 +1,22 @@
 """Tests for WebSocket authentication and endpoint behavior."""
 
-import pytest
-from unittest.mock import patch, AsyncMock, MagicMock
+from unittest.mock import AsyncMock, MagicMock, patch
 
+import pytest
 from starlette.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 
+from src.realtime.manager import ConnectionManager
 from src.realtime.websocket import (
+    _MAX_RATE_LIMITER_ENTRIES,
+    _MESSAGE_RATE_LIMIT,
     _authenticate_websocket,
     _check_rate_limit,
     _connection_attempts,
     _message_counts,
     _validate_origin,
-    _MAX_RATE_LIMITER_ENTRIES,
-    _MESSAGE_RATE_LIMIT,
     router,
 )
-from src.realtime.manager import ConnectionManager
-
 
 # ---------------------------------------------------------------------------
 # Helpers

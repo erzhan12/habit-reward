@@ -1,7 +1,8 @@
 """Tests for the WebSocket connection manager."""
 
-import pytest
 from unittest.mock import AsyncMock
+
+import pytest
 
 from src.realtime.manager import ConnectionManager
 

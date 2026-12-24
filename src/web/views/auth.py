@@ -33,22 +33,21 @@ import logging
 import re
 from datetime import datetime
 
-from user_agents import parse as parse_ua
-
-from django.contrib.auth import login, logout
 from django.conf import settings
+from django.contrib.auth import login, logout
 from django.http import JsonResponse
 from django.shortcuts import redirect
 from django.views.decorators.http import require_GET, require_POST
 from django_ratelimit.decorators import ratelimit
-
-from inertia import location as inertia_location, render as inertia_render
+from inertia import location as inertia_location
+from inertia import render as inertia_render
+from user_agents import parse as parse_ua
 
 from src.core.repositories import web_login_request_repository
 from src.web.services.web_login_service import (
-    LoginServiceUnavailable,
-    TOKEN_MIN_LENGTH,
     TOKEN_MAX_LENGTH,
+    TOKEN_MIN_LENGTH,
+    LoginServiceUnavailable,
     web_login_service,
 )
 from src.web.utils.ip import parse_ip_address

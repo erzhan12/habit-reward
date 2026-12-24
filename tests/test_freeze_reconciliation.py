@@ -5,7 +5,8 @@ whether the burn job ran is checked under both schedules ("job" / "nojob").
 """
 
 from contextlib import contextmanager
-from datetime import date, datetime, timedelta, timezone as dt_timezone
+from datetime import date, datetime, timedelta
+from datetime import timezone as dt_timezone
 from unittest.mock import patch
 
 import pytest

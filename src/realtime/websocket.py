@@ -8,10 +8,11 @@ from collections import OrderedDict
 from importlib import import_module
 from urllib.parse import urlparse
 
-from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 from asgiref.sync import sync_to_async
-from src.realtime.manager import connection_manager
+from fastapi import APIRouter, WebSocket, WebSocketDisconnect
+
 from src.core.repositories import user_repository
+from src.realtime.manager import connection_manager
 from src.utils.async_compat import maybe_await
 
 logger = logging.getLogger(__name__)

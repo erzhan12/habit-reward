@@ -330,6 +330,7 @@ class TestEndToEndLoginFlowWithBotHandler:
     async def test_full_flow_create_poll_confirm_complete(self, e2e_user):
         """End-to-end: create DB record → poll pending → bot confirm → poll confirmed → complete → session."""
         from django.core.cache import cache
+
         from src.bot.handlers.web_login_handler import web_login_callback
         from src.web.services.web_login_service import WebLoginService
 
@@ -400,6 +401,7 @@ class TestEndToEndLoginFlowWithBotHandler:
     async def test_full_flow_deny_prevents_completion(self, e2e_user):
         """End-to-end: create → bot denies → complete fails."""
         from django.core.cache import cache
+
         from src.bot.handlers.web_login_handler import web_login_callback
         from src.web.services.web_login_service import WebLoginService
 

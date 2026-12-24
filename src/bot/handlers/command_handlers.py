@@ -6,6 +6,7 @@ when importing from webhook_handler.py.
 """
 
 import logging
+
 from telegram import Update
 from telegram.ext import ContextTypes
 
@@ -19,7 +20,9 @@ def _resolve_user_repository():
     """Return the user repository patched by tests when available."""
 
     try:
-        from src.bot import main as bot_main  # Local import avoids circular import at module load
+        from src.bot import (
+            main as bot_main,  # Local import avoids circular import at module load
+        )
     except ModuleNotFoundError:
         return default_user_repository
 
@@ -28,10 +31,10 @@ def _resolve_user_repository():
 
 async def start_command(update: Update, context: ContextTypes.DEFAULT_TYPE | None):
     """Handle /start command."""
-    from src.bot.messages import msg
-    from src.bot.language import detect_language_from_telegram
-    from src.bot.navigation import clear_navigation, push_navigation
     from src.bot.keyboards import build_start_menu_keyboard
+    from src.bot.language import detect_language_from_telegram
+    from src.bot.messages import msg
+    from src.bot.navigation import clear_navigation, push_navigation
 
     telegram_id = str(update.effective_user.id)
     username = update.effective_user.username or "N/A"
@@ -103,9 +106,12 @@ async def start_command(update: Update, context: ContextTypes.DEFAULT_TYPE | Non
 
 async def help_command(update: Update, context: ContextTypes.DEFAULT_TYPE | None):
     """Handle /help command."""
-    from src.bot.messages import msg
-    from src.bot.language import get_message_language_async, detect_language_from_telegram
     from src.bot.keyboards import build_back_to_menu_keyboard
+    from src.bot.language import (
+        detect_language_from_telegram,
+        get_message_language_async,
+    )
+    from src.bot.messages import msg
 
     telegram_id = str(update.effective_user.id)
     username = update.effective_user.username or "N/A"

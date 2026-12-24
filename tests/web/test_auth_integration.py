@@ -51,6 +51,7 @@ class TestFullLoginFlow:
     def test_full_login_flow(self, login_user):
         """End-to-end: create request -> bot confirmation -> poll status -> complete -> session."""
         from django.core.cache import cache
+
         from src.core.models import WebLoginRequest
         from src.core.repositories import WebLoginRequestRepository
         from src.web.services.web_login_service import WebLoginService
@@ -124,6 +125,7 @@ class TestFullLoginFlow:
         contracts, session creation, and replay protection via HTTP.
         """
         from django.core.cache import cache
+
         from src.core.models import WebLoginRequest
 
         cache.clear()
@@ -200,6 +202,7 @@ class TestBackgroundProcessingFailures:
         """If Telegram send_message raises, the error is logged but the
         cache entry remains so check_status returns 'pending'."""
         from django.core.cache import cache
+
         from src.web.services.web_login_service import WebLoginService
 
         cache.clear()
@@ -228,6 +231,7 @@ class TestBackgroundProcessingFailures:
         """check_status returns 'pending' via cache even when background
         thread failed and no DB record was created."""
         from django.core.cache import cache
+
         from src.web.services.web_login_service import WebLoginService
         from src.web.utils.sync import call_async
 
@@ -247,6 +251,7 @@ class TestBackgroundProcessingFailures:
         is caught and logged — no crash, cache still valid."""
         from django.core.cache import cache
         from django.db import OperationalError
+
         from src.web.services.web_login_service import WebLoginService
 
         cache.clear()
@@ -273,6 +278,7 @@ class TestBackgroundProcessingFailures:
         """After background failure + cache TTL expiry, check_status
         returns 'expired' (not 'pending' forever)."""
         from django.core.cache import cache
+
         from src.web.services.web_login_service import WebLoginService
         from src.web.utils.sync import call_async
 
@@ -313,6 +319,7 @@ class TestBackgroundProcessingFailures:
         """create_login_request always returns {token, expires_at} regardless
         of what happens in the background thread."""
         from django.core.cache import cache
+
         from src.web.services.web_login_service import WebLoginService, _get_executor
         from src.web.utils.sync import call_async
 
@@ -359,9 +366,10 @@ class TestBackgroundProcessingFailure:
         than hanging on "pending" indefinitely while the client polls.
         """
         from django.core.cache import cache
+        from telegram.error import TelegramError
+
         from src.web.services.web_login_service import WebLoginService
         from src.web.utils.sync import call_async
-        from telegram.error import TelegramError
 
         cache.clear()
         svc = WebLoginService()
@@ -388,9 +396,10 @@ class TestBackgroundProcessingFailure:
     def test_permanent_telegram_error_marks_failed(self, failure_user):
         """Permanent Telegram errors (InvalidToken, Forbidden) DO mark failed."""
         from django.core.cache import cache
+        from telegram.error import Forbidden
+
         from src.web.services.web_login_service import WebLoginService
         from src.web.utils.sync import call_async
-        from telegram.error import Forbidden
 
         cache.clear()
         svc = WebLoginService()
@@ -435,6 +444,7 @@ class TestConcurrentLoginRequests:
         request is set to 'denied' and only the second is active."""
         from django.core.cache import cache
         from django.db import transaction as db_transaction
+
         from src.core.models import WebLoginRequest
         from src.core.repositories import WebLoginRequestRepository
         from src.web.services.web_login_service import WebLoginService
@@ -488,6 +498,7 @@ class TestConcurrentLoginRequests:
         """Item 9: When a user has a pending request and submits a new one
         through the service, the old request is properly set to DENIED."""
         from django.core.cache import cache
+
         from src.core.models import WebLoginRequest
         from src.web.services.web_login_service import WebLoginService
         from src.web.utils.sync import call_async
@@ -532,6 +543,7 @@ class TestConcurrentLoginInvalidation:
     def test_concurrent_login_requests_invalidates_previous(self):
         """Two login requests for the same user: first becomes denied, second stays pending."""
         from django.core.cache import cache
+
         from src.core.models import WebLoginRequest
         from src.web.services.web_login_service import WebLoginService
         from src.web.utils.sync import call_async
@@ -585,11 +597,14 @@ class TestConcurrentSameUserLogin:
         """Call _create_login_request_with_retry twice for the same user.
         After both complete, exactly one WebLoginRequest has status=PENDING."""
         import secrets
+
+        from django.core.cache import cache
+
         from src.core.models import WebLoginRequest
         from src.web.services.web_login_service import (
-            WebLoginService, TOKEN_BYTES,
+            TOKEN_BYTES,
+            WebLoginService,
         )
-        from django.core.cache import cache
 
         cache.clear()
 
@@ -662,8 +677,8 @@ class TestTokenCollisionRetryDirect:
 
     def test_retry_on_real_db_collision(self):
         """Token collision against a real DB record triggers retry with a new token."""
-        from src.web.services.web_login_service import WebLoginService
         from src.core.models import WebLoginRequest
+        from src.web.services.web_login_service import WebLoginService
 
         user = User.objects.create_user(
             username="tg_retry2", telegram_id="retry222",
@@ -691,6 +706,7 @@ class TestTokenCollisionRetryDirect:
     def test_retry_exhaustion_raises_database_error(self):
         """All retries exhausted raises DatabaseError."""
         from django.db import DatabaseError
+
         from src.web.services.web_login_service import WebLoginService
 
         user = User.objects.create_user(
@@ -719,8 +735,9 @@ class TestTokenCollisionRetryDirect:
     def test_retry_updates_cache_with_new_token(self):
         """On collision retry, the new token's cache key is set."""
         from django.core.cache import cache
-        from src.web.services.web_login_service import WebLoginService, WL_PENDING_KEY
+
         from src.core.models import WebLoginRequest
+        from src.web.services.web_login_service import WL_PENDING_KEY, WebLoginService
 
         cache.clear()
         user = User.objects.create_user(
@@ -751,6 +768,7 @@ class TestTokenCollisionRetry:
     def test_token_collision_retries_and_succeeds(self):
         """When IntegrityError fires on first attempt, retries with new token."""
         from django.db import IntegrityError
+
         from src.core.models import WebLoginRequest
         from src.web.services.web_login_service import WebLoginService
         from src.web.utils.sync import call_async
@@ -788,6 +806,7 @@ class TestTokenCollisionRetry:
     def test_token_collision_exhausts_retries(self):
         """When all retries hit IntegrityError, raises DatabaseError."""
         from django.db import DatabaseError, IntegrityError
+
         from src.core.models import WebLoginRequest
         from src.web.services.web_login_service import WebLoginService
         from src.web.utils.sync import call_async
@@ -815,6 +834,7 @@ class TestConcurrentTokenGeneration:
         import threading
 
         from django.core.cache import cache
+
         from src.web.services.web_login_service import WebLoginService
         from src.web.utils.sync import call_async
 
@@ -859,6 +879,7 @@ class TestConcurrentTokenCollisionThreading:
         import threading
 
         from django.core.cache import cache
+
         from src.web.services.web_login_service import WebLoginService
         from src.web.utils.sync import call_async
 
@@ -951,6 +972,7 @@ class TestConcurrentTokenCollisions:
     def test_all_retries_exhausted_raises_database_error(self):
         """When all 3 retries fail with IntegrityError, DatabaseError is raised."""
         from django.db import DatabaseError, IntegrityError
+
         from src.core.models import WebLoginRequest
         from src.web.services.web_login_service import WebLoginService
 
@@ -1215,6 +1237,7 @@ class TestThreadPoolExhaustion:
     def test_queue_full_returns_503(self):
         """When the semaphore is exhausted, the view returns 503."""
         from django.core.cache import cache
+
         import src.web.services.web_login_service as svc_mod
 
         cache.clear()  # clear rate-limit counters from prior tests
@@ -1251,7 +1274,9 @@ class TestThreadPoolExhaustion:
         """The semaphore slot is released via done_callback after executor completes."""
         import threading
         from concurrent.futures import Future
+
         from django.core.cache import cache
+
         import src.web.services.web_login_service as svc_mod
         from src.web.services.web_login_service import WebLoginService
 
@@ -1294,8 +1319,12 @@ class TestCircuitBreakerServiceLevel:
     def test_login_request_rejects_when_queue_full(self):
         """When _queue_slots.acquire returns False, service raises LoginServiceUnavailable."""
         from django.core.cache import cache
+
         import src.web.services.web_login_service as svc_mod
-        from src.web.services.web_login_service import LoginServiceUnavailable, WebLoginService
+        from src.web.services.web_login_service import (
+            LoginServiceUnavailable,
+            WebLoginService,
+        )
         from src.web.utils.sync import call_async
 
         cache.clear()
@@ -1438,9 +1467,13 @@ class TestQueueFullReturns503:
     def test_queue_full_returns_503(self):
         """When all semaphore permits are drained, create_login_request raises
         LoginServiceUnavailable which the view converts to HTTP 503."""
-        import src.web.services.web_login_service as svc_mod
         from django.core.cache import cache
-        from src.web.services.web_login_service import LoginServiceUnavailable, WebLoginService
+
+        import src.web.services.web_login_service as svc_mod
+        from src.web.services.web_login_service import (
+            LoginServiceUnavailable,
+            WebLoginService,
+        )
         from src.web.utils.sync import call_async
 
         cache.clear()
@@ -1548,7 +1581,10 @@ class TestQueueSaturationIntegration:
         """When executor.submit raises RuntimeError (shutdown), the semaphore
         slot is still released to prevent leaks."""
         import src.web.services.web_login_service as svc_mod
-        from src.web.services.web_login_service import LoginServiceUnavailable, WebLoginService
+        from src.web.services.web_login_service import (
+            LoginServiceUnavailable,
+            WebLoginService,
+        )
         from src.web.utils.sync import call_async
 
         User.objects.create_user(
@@ -1646,7 +1682,12 @@ class TestExecutorShutdown:
     def test_submit_after_shutdown_returns_503(self):
         """When executor is shut down, submit raises RuntimeError and semaphore is released."""
         from django.core.cache import cache
-        from src.web.services.web_login_service import LoginServiceUnavailable, WebLoginService, _get_executor
+
+        from src.web.services.web_login_service import (
+            LoginServiceUnavailable,
+            WebLoginService,
+            _get_executor,
+        )
         from src.web.utils.sync import call_async
 
         cache.clear()
@@ -1731,9 +1772,10 @@ class TestCriticalPathIntegrations:
     def test_collision_retry_alias_missing_does_not_leave_old_token_pending(self):
         """If alias is missing after retry, original token should not stay pending forever."""
         from django.core.cache import cache
+
         import src.web.services.web_login_service as svc_mod
         from src.core.models import WebLoginRequest
-        from src.web.services.web_login_service import WebLoginService, WL_ALIAS_KEY
+        from src.web.services.web_login_service import WL_ALIAS_KEY, WebLoginService
         from src.web.utils.sync import call_async
 
         cache.clear()
@@ -1782,8 +1824,9 @@ class TestCriticalPathIntegrations:
         from concurrent.futures import ThreadPoolExecutor
 
         from django.core.cache import cache
+
         import src.web.services.web_login_service as svc_mod
-        from src.web.services.web_login_service import WebLoginService, WL_PENDING_KEY
+        from src.web.services.web_login_service import WL_PENDING_KEY, WebLoginService
         from src.web.utils.sync import call_async
 
         cache.clear()
@@ -1806,8 +1849,13 @@ class TestCriticalPathIntegrations:
     def test_cache_write_error_paths_return_tokens(self):
         """Known and unknown user paths both return tokens when cache writes fail."""
         from django.core.cache import cache
+
         import src.web.services.web_login_service as svc_mod
-        from src.web.services.web_login_service import CacheWriteError, WebLoginService, _get_executor
+        from src.web.services.web_login_service import (
+            CacheWriteError,
+            WebLoginService,
+            _get_executor,
+        )
         from src.web.utils.sync import call_async
 
         cache.clear()

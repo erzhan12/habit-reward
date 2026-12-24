@@ -1,8 +1,9 @@
 """Habit logs table component for Streamlit dashboard."""
 
 import asyncio
-import streamlit as st
+
 import pandas as pd
+import streamlit as st
 
 from src.core.repositories import habit_log_repository, habit_repository
 
