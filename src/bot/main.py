@@ -9,6 +9,7 @@ import django
 os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'src.habit_reward_project.settings')
 django.setup()
 
+# isort: split
 import logging
 
 from telegram import Update
