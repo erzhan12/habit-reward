@@ -9,7 +9,7 @@ habitreward.org {
 
     # JSON, forms and Telegram updates only, no uploads: larger bodies get 413.
     request_body {
-        max_size 1MB
+        max_size 1000000
     }
 
     # Reverse proxy to Django application.

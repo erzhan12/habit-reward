@@ -8,7 +8,10 @@ CADDYFILE = Path(__file__).resolve().parents[2] / "deployment" / "caddy" / "Cadd
 
 
 def block(lines: list[str], opening: str) -> list[str]:
-    """Return the stripped lines inside the only block that starts with `opening`."""
+    """Return the stripped lines inside the only block that starts with `opening`.
+
+    Assumes one directive or brace per line, as `caddy fmt` writes it.
+    """
     assert lines.count(opening) == 1, f"expected exactly one {opening!r}"
     body: list[str] = []
     depth = 1
@@ -26,12 +29,16 @@ def block(lines: list[str], opening: str) -> list[str]:
 @pytest.mark.parametrize(
     ("site", "upstream", "max_size"),
     [
-        ("habitreward.org", "web:8000", "1MB"),
+        ("habitreward.org", "web:8000", "1000000"),
         ("lexi.habitreward.org", "host.docker.internal:8008", "1100000"),
     ],
 )
 def test_site_limits_body_and_retries_upstream(site: str, upstream: str, max_size: str) -> None:
-    lines = [line.strip() for line in CADDYFILE.read_text().splitlines()]
+    lines = [
+        line.strip()
+        for line in CADDYFILE.read_text().splitlines()
+        if not line.strip().startswith("#")
+    ]
     site_block = block(lines, f"{site} {{")
 
     assert block(site_block, "request_body {") == [f"max_size {max_size}"]
