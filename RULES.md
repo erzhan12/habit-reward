@@ -357,6 +357,8 @@ uv run pytest tests/ -v -m "not local_only"  # CI mode
 
 **Files**: `deployment/caddy/Caddyfile`, `deployment/docker/docker-compose.yml`, `.github/workflows/deploy-caddy.yml`.
 
+**Deploy test gate (YER-250)**: the `test` job in `deploy-caddy.yml` calls `.github/workflows/ci.yml`, so deploy runs the same ruff, pytest, vitest, frontend build and Caddyfile checks as a pull request. The YER-203 SSH host-key pin check is a separate `ssh-pin` job; `build` waits for both. Check names appear as `Run Tests / <job name>`.
+
 **Shared Caddy**: `habit_reward_caddy` fronts every `*.habitreward.org` site (lexi, dayforge, progrevstories, …). Deploys must never stop it.
 - Never run `docker-compose down` in a deploy.
 - Update with `up -d --pull never --remove-orphans`: it recreates only changed containers (normally `web`).

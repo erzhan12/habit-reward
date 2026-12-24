@@ -2,7 +2,7 @@ name: Check Deploy SSH Pin
 
 # YER-203: deploy-caddy.yml must trust only the pinned SSH host key
 # (vars.PRODUCTION_SSH_HOST_KEY). This check runs on PRs that touch the
-# deploy workflow; the deploy's own test job runs it again before build.
+# deploy workflow; the deploy's ssh-pin job runs it again before build.
 on:
   pull_request:
     paths:

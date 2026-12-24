@@ -3,17 +3,25 @@ name: CI
 # YER-238: run lint and tests on every pull request, before merge. Until now
 # they ran only inside deploy-caddy.yml after a push to main, so a broken
 # change was found only when the production deploy failed.
+# YER-250: deploy-caddy.yml calls this workflow, so the deploy gate cannot
+# drift from the PR checks.
 on:
   pull_request:
   workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read
 
-# A new push to the same PR supersedes the previous run.
+# A new push to the same PR supersedes the previous run. Include the event
+# name so a deploy's workflow_call run cannot cancel PR CI. In a reusable
+# workflow GitHub keeps the caller's github.event_name (push or
+# workflow_dispatch), so cancel-in-progress stays false for the deploy gate.
+# Manual workflow_dispatch of this file is also left running: a later dispatch
+# no longer cancels the previous one.
 concurrency:
-  group: ci-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  group: ci-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   backend:
@@ -39,8 +47,10 @@ jobs:
           # uv.lock is not committed (.gitignore), so key the cache on pyproject.
           cache-dependency-glob: pyproject.toml
 
-      # Without a lockfile this resolves fresh on each run. The default dev
-      # group ([tool.uv] dev-dependencies) brings ruff, pytest and plugins.
+      # Without a lockfile this resolves fresh on each run, including the
+      # deploy gate that calls this workflow (YER-250). uv.lock is gitignored.
+      # The default dev group ([tool.uv] dev-dependencies) brings ruff, pytest
+      # and plugins.
       - name: Install dependencies
         run: uv sync
 
