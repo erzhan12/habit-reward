@@ -7,15 +7,19 @@ habitreward.org {
     # Auto-renewal handled automatically
     tls erzhan.sarsenov@gmail.com
 
-    # Reverse proxy to Django application
+    # JSON, forms and Telegram updates only, no uploads: larger bodies get 413.
+    request_body {
+        max_size 1000000
+    }
+
+    # Reverse proxy to Django application.
+    # No active health check by design: there is one upstream, so nothing to
+    # fail over to, and after a deploy the check kept answering 503 for up to
+    # health_interval while the app was already up. Do not re-add health_uri.
     reverse_proxy web:8000 {
-        # Health check
-        health_uri /admin/login/
-        health_interval 30s
-        health_timeout 10s
-        health_headers {
-            X-Forwarded-Proto "https"
-        }
+        # Hold requests while habit_reward_web restarts during a deploy.
+        lb_try_duration 30s
+        lb_try_interval 1s
     }
 
     # Static files
@@ -247,10 +251,19 @@ lexi.habitreward.org {
 
     encode zstd gzip
 
+    # Reject oversize voice-input bodies before Django. Keep this and the retry
+    # below in sync with deployment/caddy/lexi.caddy in the lexi repo.
+    request_body {
+        max_size 1100000
+    }
+
     # Django app (SQLite-backed). Trusts HTTPS via SECURE_PROXY_SSL_HEADER (config/settings.py).
     # No active health check by design — same rationale as dayforge (commit cd1d293).
     reverse_proxy host.docker.internal:8008 {
         header_up X-Forwarded-Proto https
+        # Hold requests while lexi_web restarts during a deploy.
+        lb_try_duration 30s
+        lb_try_interval 1s
     }
 
     header {
