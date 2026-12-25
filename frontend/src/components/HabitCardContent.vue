@@ -8,8 +8,9 @@
       {{ habit.name }}
     </h3>
 
-    <!-- meta line: streak, freeze, odds. Spacing only — no "·" separators. -->
-    <div class="flex flex-wrap items-center gap-x-2 gap-y-1 mt-1">
+    <!-- meta line: streak, freeze, odds (open) or roll outcome (done). Spacing
+         only — no "·" separators. min-w-0 lets a long reward name truncate. -->
+    <div class="flex flex-wrap items-center gap-x-2 gap-y-1.5 min-w-0 mt-1">
       <div v-if="habit.streak > 0" class="inline-flex items-center gap-1">
         <span
           class="text-sm"
@@ -34,28 +35,22 @@
       <!-- reward chance (feature 0048: depends on the streak only), styled per
            theme; it comes last so its hint wraps under the whole row. Shown in every theme (0049). -->
       <OddsChip
+        v-if="!habit.completedToday"
         :reward-chance="Number(habit.rewardChance) || 0"
-        :completed="!!habit.completedToday"
         :next-streak="Number(habit.nextStreak) || 1"
         :chance="chance"
         :odds-style="hc.oddsStyle"
         :badge-class="tc.badge?.base || ''"
       />
-
+      <!-- completed: today's roll outcome (issue #177), in every theme; hidden
+           when no roll happened, leaving only the streak -->
+      <RollOutcomePill
+        v-else
+        :result="habit.todayResult"
+        :reward-chance="Number(habit.rewardChance) || 0"
+        :animate="justCompleted"
+      />
     </div>
-
-    <!-- outcome: own line under the meta line, may wrap (long reward names) -->
-    <p
-      v-if="hc.showOutcome && habit.completedToday && habit.todayResult"
-      class="text-xs font-medium mt-1"
-      :class="habit.todayResult.gotReward ? 'text-accent' : 'text-text-secondary'"
-      data-testid="outcome"
-    >
-      <template v-if="habit.todayResult.gotReward">
-        🎁 piece won<template v-if="habit.todayResult.rewardName"> — {{ habit.todayResult.rewardName }}</template>
-      </template>
-      <template v-else>no reward this time</template>
-    </p>
 
     <p v-if="freezeHint" class="text-xs text-text-secondary mt-1" data-testid="freeze-hint">
       {{ freezeHint }}
@@ -64,9 +59,10 @@
 </template>
 
 <script setup>
-import { computed } from "vue";
+import { computed, ref, watch } from "vue";
 import { useTheme } from "../composables/useTheme.js";
 import OddsChip from "./OddsChip.vue";
+import RollOutcomePill from "./RollOutcomePill.vue";
 
 const props = defineProps({
   habit: { type: Object, required: true },
@@ -78,9 +74,19 @@ const props = defineProps({
 
 const { themeConfig } = useTheme();
 
+// True once the habit flips to completed while this card is mounted, so the roll
+// outcome pill fades in; a card that loads already completed stays still. The
+// pre-flush watcher runs before the render that mounts the pill.
+const justCompleted = ref(false);
+watch(
+  () => props.habit.completedToday,
+  (done, wasDone) => {
+    justCompleted.value = !!done && !wasDone;
+  },
+);
+
 // habitCard theme config with safe defaults (matches DEFAULTS in themes/index.js)
 const hc = computed(() => ({
-  showOutcome: false,
   buttonLabel: "Done",
   oddsStyle: "badge",
   ...(themeConfig.value.habitCard || {}),

@@ -4,7 +4,7 @@ import HabitCardContent from "../src/components/HabitCardContent.vue";
 
 vi.mock("../src/composables/useTheme.js", () => ({
   useTheme: () => ({
-    themeConfig: { value: { habitCard: { oddsStyle: "badge", showOutcome: false } } },
+    themeConfig: { value: { habitCard: { oddsStyle: "badge" } } },
   }),
 }));
 
@@ -90,25 +90,63 @@ describe("HabitCardContent", () => {
     expect(wrapper.get('[data-testid="odds-chip"]').text()).toBe("🎲 20% next");
   });
 
-  it("shows the outcome on its own line under the title", async () => {
-    vi.resetModules();
-    vi.doMock("../src/composables/useTheme.js", () => ({
-      useTheme: () => ({ themeConfig: { value: { habitCard: { oddsStyle: "chip", showOutcome: true } } } }),
-    }));
-    const { default: Card } = await import("../src/components/HabitCardContent.vue");
-    const wrapper = mount(Card, {
-      props: {
-        habit: {
-          ...baseHabit,
-          completedToday: true,
-          todayResult: { gotReward: true, rewardName: "Sushi dinner" },
+  it.each(["badge", "chip", "stub", "drop"])(
+    "replaces the odds chip with the roll outcome once completed in %s style",
+    async (oddsStyle) => {
+      vi.resetModules();
+      vi.doMock("../src/composables/useTheme.js", () => ({
+        useTheme: () => ({ themeConfig: { value: { habitCard: { oddsStyle } } } }),
+      }));
+      const { default: Card } = await import("../src/components/HabitCardContent.vue");
+      const wrapper = mount(Card, {
+        props: {
+          habit: {
+            ...baseHabit,
+            completedToday: true,
+            rewardChance: 25,
+            todayResult: { gotReward: true, rewardName: "Sushi dinner", rolled: true },
+          },
+          tc: { badge: { base: "" } },
         },
-        tc: { badge: { base: "" } },
-      },
+      });
+      expect(wrapper.find("h3").text()).toBe("Morning walk");
+      expect(wrapper.find('[data-testid="odds-chip"]').exists()).toBe(false);
+      expect(wrapper.text()).not.toContain("rolled at");
+      expect(wrapper.get('[data-testid="roll-outcome"]').text().replace(/\u00a0/g, " ")).toBe("Sushi dinner · 25%");
+      vi.doUnmock("../src/composables/useTheme.js");
+    },
+  );
+
+  it("shows 'No reward · X%' on a completed habit that won nothing", () => {
+    const wrapper = mountComponent({
+      completedToday: true,
+      rewardChance: 25,
+      todayResult: { gotReward: false, rewardName: null, rolled: true },
     });
-    expect(wrapper.find("h3").text()).toBe("Morning walk");
-    expect(wrapper.find('[data-testid="outcome"]').text()).toBe("🎁 piece won — Sushi dinner");
-    vi.doUnmock("../src/composables/useTheme.js");
+    expect(wrapper.get('[data-testid="roll-outcome"]').text().replace(/\u00a0/g, " ")).toBe("No reward · 25%");
+  });
+
+  it("shows only the streak when no roll happened", () => {
+    const wrapper = mountComponent({
+      completedToday: true,
+      streak: 3,
+      rewardChance: 0,
+      todayResult: { gotReward: false, rewardName: null, rolled: false },
+    });
+    const meta = wrapper.get("h3 + div");
+    expect(meta.find('[data-testid="roll-outcome"]').exists()).toBe(false);
+    expect(meta.find('[data-testid="odds-chip"]').exists()).toBe(false);
+    expect(meta.text()).toContain("3-day streak");
+  });
+
+  it("lets the meta row wrap and shrink so long reward names truncate", () => {
+    const meta = mountComponent({
+      completedToday: true,
+      todayResult: { gotReward: true, rewardName: "R".repeat(200), rolled: true },
+    }).get("h3 + div");
+    expect(meta.classes()).toEqual(
+      expect.arrayContaining(["flex", "flex-wrap", "min-w-0", "gap-x-2", "gap-y-1.5"]),
+    );
   });
 
   it("renders without stray empty class tokens when streakClass is empty", () => {
@@ -165,5 +203,38 @@ describe("HabitCardContent", () => {
   it("hides freeze hints once completed today", () => {
     const wrapper = mountComponent({ completedToday: true, freezeAtRisk: true, freezeUsedFor: "2026-11-17" });
     expect(wrapper.find('[data-testid="freeze-hint"]').exists()).toBe(false);
+  });
+  describe("roll outcome motion (issue #177)", () => {
+    const lostRoll = { gotReward: false, rewardName: null, rolled: true };
+    const mountWithTransitions = (habit) =>
+      mount(HabitCardContent, {
+        props: { habit: { ...baseHabit, ...habit }, tc: { badge: { base: "" } } },
+        global: { stubs: { transition: false } },
+      });
+    const pillOf = (wrapper) => wrapper.find('[data-testid="roll-outcome"]');
+
+    it("fades the pill in when the habit gets completed while the page is open", async () => {
+      const wrapper = mountWithTransitions({ completedToday: false, todayResult: null });
+      expect(pillOf(wrapper).exists()).toBe(false);
+
+      // the Inertia reload delivers completedToday and todayResult together
+      await wrapper.setProps({
+        habit: { ...baseHabit, completedToday: true, rewardChance: 25, todayResult: lostRoll },
+      });
+      expect(pillOf(wrapper).exists()).toBe(true);
+      expect(pillOf(wrapper).classes()).toContain("roll-outcome-enter-from");
+      expect(pillOf(wrapper).classes()).toContain("roll-outcome-enter-active");
+    });
+
+    it("shows the pill without motion on a card that loads already completed", () => {
+      const wrapper = mountWithTransitions({
+        completedToday: true,
+        rewardChance: 25,
+        todayResult: lostRoll,
+      });
+      expect(pillOf(wrapper).exists()).toBe(true);
+      expect(pillOf(wrapper).classes()).not.toContain("roll-outcome-enter-from");
+      expect(pillOf(wrapper).classes()).not.toContain("roll-outcome-enter-active");
+    });
   });
 });
