@@ -179,6 +179,39 @@ class RewardService:
             )
         return eligible
 
+    @staticmethod
+    def _today_counts(rewards: list, todays_logs: list) -> dict:
+        """Pieces of each daily-limited reward awarded in ``todays_logs``."""
+        return {
+            reward.id: sum(1 for log in todays_logs if log.got_reward and log.reward_id == reward.id)
+            for reward in rewards
+            if reward.max_daily_claims is not None and reward.max_daily_claims > 0
+        }
+
+    def has_drawable_rewards(
+        self, user_id: int | str, todays_logs: list
+    ) -> bool | Awaitable[bool]:
+        """Whether a roll now would draw: some active reward passes the roll's filters.
+
+        Uses the same rules as ``select_reward`` / ``select_reward_sync``: rewards that
+        are completed or at ``max_daily_claims`` (counted from ``todays_logs``, the
+        caller's logs for the user's today) are dropped, and a zero total weight means
+        no draw. Reflects the state *now*, not at the time of any earlier roll.
+        """
+
+        async def _impl() -> bool:
+            rewards = await maybe_await(self.reward_repo.get_all_active(user_id))
+            if not rewards:
+                return False
+            progress_list = await maybe_await(self.progress_repo.get_all_by_user(user_id))
+            progress_by_reward_id = {p.reward_id: p for p in progress_list}
+            eligible = self._eligible_rewards(
+                rewards, progress_by_reward_id, self._today_counts(rewards, todays_logs)
+            )
+            return sum(reward.weight for reward in eligible) > 0
+
+        return run_sync_or_async(_impl())
+
     def _draw(self, rewards: list, effective_no_reward_probability: float):
         """Weighted draw among ``rewards`` plus an implicit "no reward" option.
 
@@ -234,12 +267,7 @@ class RewardService:
             return None
         progress_by_reward_id = {p.reward_id: p for p in self.progress_repo.get_all_by_user_sync(user_id)}
         todays_logs = self.habit_log_repo.get_todays_logs_by_user_sync(user_id, target_date)
-        today_counts: dict = {}
-        for reward in rewards:
-            if reward.max_daily_claims is not None and reward.max_daily_claims > 0:
-                today_counts[reward.id] = sum(
-                    1 for log in todays_logs if log.got_reward and log.reward_id == reward.id
-                )
+        today_counts = self._today_counts(rewards, todays_logs)
         rewards = self._eligible_rewards(rewards, progress_by_reward_id, today_counts)
         if not rewards:
             return None

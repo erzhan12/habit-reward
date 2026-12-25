@@ -44,14 +44,14 @@ class TestRewardSelection:
         # Selected reward should be either one of the rewards or None
         assert selected is None or selected in mock_rewards
 
-    def test_select_reward_includes_no_reward_weight(self, reward_service):
+    def test_select_reward_includes_no_reward_weight(self, reward_service, monkeypatch):
         """Ensure no-reward weight equals sum of other weights when effective probability is 50%."""
         rewards = [
             Reward(id="r1", name="Reward 1", weight=2),
             Reward(id="r2", name="Reward 2", weight=3),
         ]
-        reward_service.reward_repo.get_all_active = Mock(return_value=rewards)
-        reward_service.progress_repo.get_all_by_user = Mock(return_value=[])
+        monkeypatch.setattr(reward_service.reward_repo, "get_all_active", Mock(return_value=rewards))
+        monkeypatch.setattr(reward_service.progress_repo, "get_all_by_user", Mock(return_value=[]))
 
         with patch("src.services.reward_service.random.choices") as mock_choices:
             mock_choices.return_value = [rewards[0]]
@@ -63,14 +63,14 @@ class TestRewardSelection:
         assert population[-1] is None
         assert weights[-1] == pytest.approx(sum(weights[:-1]))
 
-    def test_select_reward_no_reward_weight_respects_probability(self, reward_service):
+    def test_select_reward_no_reward_weight_respects_probability(self, reward_service, monkeypatch):
         """Ensure no-reward weight produces the configured probability."""
         rewards = [
             Reward(id="r1", name="Reward 1", weight=2),
             Reward(id="r2", name="Reward 2", weight=3),
         ]
-        reward_service.reward_repo.get_all_active = Mock(return_value=rewards)
-        reward_service.progress_repo.get_all_by_user = Mock(return_value=[])
+        monkeypatch.setattr(reward_service.reward_repo, "get_all_active", Mock(return_value=rewards))
+        monkeypatch.setattr(reward_service.progress_repo, "get_all_by_user", Mock(return_value=[]))
 
         with patch("src.services.reward_service.random.choices") as mock_choices:
             mock_choices.return_value = [rewards[0]]
@@ -82,14 +82,14 @@ class TestRewardSelection:
         expected_no_reward_weight = sum_reward_weights * (25.0 / 75.0)
         assert weights[-1] == pytest.approx(expected_no_reward_weight)
 
-    def test_select_reward_no_reward_probability_zero_excludes_none(self, reward_service):
+    def test_select_reward_no_reward_probability_zero_excludes_none(self, reward_service, monkeypatch):
         """Ensure 0% no-reward excludes None from selection population."""
         rewards = [
             Reward(id="r1", name="Reward 1", weight=2),
             Reward(id="r2", name="Reward 2", weight=3),
         ]
-        reward_service.reward_repo.get_all_active = Mock(return_value=rewards)
-        reward_service.progress_repo.get_all_by_user = Mock(return_value=[])
+        monkeypatch.setattr(reward_service.reward_repo, "get_all_active", Mock(return_value=rewards))
+        monkeypatch.setattr(reward_service.progress_repo, "get_all_by_user", Mock(return_value=[]))
 
         with patch("src.services.reward_service.random.choices") as mock_choices:
             mock_choices.return_value = [rewards[0]]
@@ -99,14 +99,14 @@ class TestRewardSelection:
         population = mock_choices.call_args.args[0]
         assert None not in population
 
-    def test_select_reward_no_reward_probability_hundred_always_none(self, reward_service):
+    def test_select_reward_no_reward_probability_hundred_always_none(self, reward_service, monkeypatch):
         """Ensure 100% no-reward returns None and does not call random.choices."""
         rewards = [
             Reward(id="r1", name="Reward 1", weight=2),
             Reward(id="r2", name="Reward 2", weight=3),
         ]
-        reward_service.reward_repo.get_all_active = Mock(return_value=rewards)
-        reward_service.progress_repo.get_all_by_user = Mock(return_value=[])
+        monkeypatch.setattr(reward_service.reward_repo, "get_all_active", Mock(return_value=rewards))
+        monkeypatch.setattr(reward_service.progress_repo, "get_all_by_user", Mock(return_value=[]))
 
         with patch("src.services.reward_service.random.choices") as mock_choices:
             selected = reward_service.select_reward(user_id="1", effective_no_reward_probability=100.0)

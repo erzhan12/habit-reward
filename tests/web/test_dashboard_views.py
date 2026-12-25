@@ -5,6 +5,8 @@ from unittest.mock import ANY, AsyncMock, MagicMock, patch
 
 import pytest
 
+from src.bot.timezone_utils import get_user_today
+from src.core.models import Habit, HabitLog, Reward, RewardProgress
 from src.services.streak_service import StreakState
 from tests.web.conftest import (
     INERTIA_HEADERS,
@@ -303,17 +305,19 @@ class TestDashboard:
 class TestPropStructure:
     """Verify prop shapes returned by Inertia views."""
 
-    @patch("src.web.views.dashboard.reward_repository")
+    @patch(
+        "src.web.views.dashboard.reward_service.has_drawable_rewards", new_callable=AsyncMock
+    )
     @patch("src.web.views.dashboard.streak_service")
     @patch("src.web.views.dashboard.habit_log_repository")
     @patch("src.web.views.dashboard.habit_service")
-    def test_dashboard_prop_structure(self, mock_hs, mock_repo, mock_ss, mock_rr, auth_client):
+    def test_dashboard_prop_structure(self, mock_hs, mock_repo, mock_ss, mock_draw, auth_client):
         habit = _mock_habit(id=1, name="Running", weight=10)
         mock_hs.get_all_active_habits.return_value = [habit]
         log = _mock_habit_log(habit_id=1)
         mock_repo.get_todays_logs_by_user = AsyncMock(return_value=[log])
         mock_ss.get_streak_states.return_value = {1: _state(3)}
-        mock_rr.get_all_active = AsyncMock(return_value=[])
+        mock_draw.return_value = False
 
         response = auth_client.get("/", **INERTIA_HEADERS)
         component, props = _inertia_props(response)
@@ -349,19 +353,21 @@ class TestPropStructure:
         assert h["todayResult"] == {"gotReward": True, "rewardName": "Coffee", "rolled": True}
         assert h["rewardChance"] == 25
 
-    @patch("src.web.views.dashboard.reward_repository")
+    @patch(
+        "src.web.views.dashboard.reward_service.has_drawable_rewards", new_callable=AsyncMock
+    )
     @patch("src.web.views.dashboard.streak_service")
     @patch("src.web.views.dashboard.habit_log_repository")
     @patch("src.web.views.dashboard.habit_service")
     def test_today_result_reward_won_skips_reward_lookup(
-        self, mock_hs, mock_repo, mock_ss, mock_rr, auth_client
+        self, mock_hs, mock_repo, mock_ss, mock_draw, auth_client
     ):
         """Issue #177: a won roll needs no extra query to know a roll happened."""
         mock_hs.get_all_active_habits.return_value = [_mock_habit(id=1)]
         log = _mock_habit_log(habit_id=1, got_reward=True, reward_name="A" * 120)
         mock_repo.get_todays_logs_by_user = AsyncMock(return_value=[log])
         mock_ss.get_streak_states.return_value = {1: _state(3)}
-        mock_rr.get_all_active = AsyncMock(return_value=[])
+        mock_draw.return_value = False
 
         _, props = _inertia_props(auth_client.get("/", **INERTIA_HEADERS))
 
@@ -369,33 +375,37 @@ class TestPropStructure:
         assert props["habits"][0]["todayResult"] == {
             "gotReward": True, "rewardName": "A" * 120, "rolled": True,
         }
-        mock_rr.get_all_active.assert_not_called()
+        mock_draw.assert_not_called()
 
-    @patch("src.web.views.dashboard.reward_repository")
+    @patch(
+        "src.web.views.dashboard.reward_service.has_drawable_rewards", new_callable=AsyncMock
+    )
     @patch("src.web.views.dashboard.streak_service")
     @patch("src.web.views.dashboard.habit_log_repository")
     @patch("src.web.views.dashboard.habit_service")
-    def test_today_result_no_reward_won(self, mock_hs, mock_repo, mock_ss, mock_rr, auth_client):
+    def test_today_result_no_reward_won(self, mock_hs, mock_repo, mock_ss, mock_draw, auth_client):
         """Issue #177: rolled at 25% with rewards configured, won nothing."""
         mock_hs.get_all_active_habits.return_value = [_mock_habit(id=1)]
         log = _mock_habit_log(habit_id=1, total_weight_applied=75.0)
         mock_repo.get_todays_logs_by_user = AsyncMock(return_value=[log])
         mock_ss.get_streak_states.return_value = {1: _state(3)}
-        mock_rr.get_all_active = AsyncMock(return_value=[MagicMock()])
+        mock_draw.return_value = True
 
         _, props = _inertia_props(auth_client.get("/", **INERTIA_HEADERS))
 
         h = props["habits"][0]
         assert h["todayResult"] == {"gotReward": False, "rewardName": None, "rolled": True}
         assert h["rewardChance"] == 25
-        mock_rr.get_all_active.assert_awaited_once()
+        mock_draw.assert_awaited_once()
 
-    @patch("src.web.views.dashboard.reward_repository")
+    @patch(
+        "src.web.views.dashboard.reward_service.has_drawable_rewards", new_callable=AsyncMock
+    )
     @patch("src.web.views.dashboard.streak_service")
     @patch("src.web.views.dashboard.habit_log_repository")
     @patch("src.web.views.dashboard.habit_service")
     def test_no_reward_log_for_unrendered_habit_skips_reward_lookup(
-        self, mock_hs, mock_repo, mock_ss, mock_rr, auth_client
+        self, mock_hs, mock_repo, mock_ss, mock_draw, auth_client
     ):
         """Issue #177: a no-reward log of a habit not on the page needs no lookup."""
         mock_hs.get_all_active_habits.return_value = [_mock_habit(id=1)]
@@ -403,32 +413,34 @@ class TestPropStructure:
         other = _mock_habit_log(habit_id=99, total_weight_applied=75.0)
         mock_repo.get_todays_logs_by_user = AsyncMock(return_value=[won, other])
         mock_ss.get_streak_states.return_value = {1: _state(3)}
-        mock_rr.get_all_active = AsyncMock(return_value=[MagicMock()])
+        mock_draw.return_value = True
 
         _, props = _inertia_props(auth_client.get("/", **INERTIA_HEADERS))
 
         assert [h["id"] for h in props["habits"]] == [1]
-        mock_rr.get_all_active.assert_not_called()
+        mock_draw.assert_not_called()
 
     @pytest.mark.parametrize(
-        "total_weight_applied,active_rewards",
-        [(100.0, [MagicMock()]), (75.0, [])],
+        "total_weight_applied,drawable",
+        [(100.0, True), (75.0, False)],
         ids=["zero-chance", "no-rewards-configured"],
     )
-    @patch("src.web.views.dashboard.reward_repository")
+    @patch(
+        "src.web.views.dashboard.reward_service.has_drawable_rewards", new_callable=AsyncMock
+    )
     @patch("src.web.views.dashboard.streak_service")
     @patch("src.web.views.dashboard.habit_log_repository")
     @patch("src.web.views.dashboard.habit_service")
     def test_today_result_no_roll(
-        self, mock_hs, mock_repo, mock_ss, mock_rr, auth_client,
-        total_weight_applied, active_rewards,
+        self, mock_hs, mock_repo, mock_ss, mock_draw, auth_client,
+        total_weight_applied, drawable,
     ):
         """Issue #177: 0% chance or no rewards to draw -> rolled is False."""
         mock_hs.get_all_active_habits.return_value = [_mock_habit(id=1)]
         log = _mock_habit_log(habit_id=1, total_weight_applied=total_weight_applied)
         mock_repo.get_todays_logs_by_user = AsyncMock(return_value=[log])
         mock_ss.get_streak_states.return_value = {1: _state(3)}
-        mock_rr.get_all_active = AsyncMock(return_value=active_rewards)
+        mock_draw.return_value = drawable
 
         _, props = _inertia_props(auth_client.get("/", **INERTIA_HEADERS))
 
@@ -436,23 +448,46 @@ class TestPropStructure:
             "gotReward": False, "rewardName": None, "rolled": False,
         }
 
-    @patch("src.web.views.dashboard.reward_repository")
+    @patch(
+        "src.web.views.dashboard.reward_service.has_drawable_rewards", new_callable=AsyncMock
+    )
     @patch("src.web.views.dashboard.streak_service")
     @patch("src.web.views.dashboard.habit_log_repository")
     @patch("src.web.views.dashboard.habit_service")
     def test_today_result_none_for_open_habit(
-        self, mock_hs, mock_repo, mock_ss, mock_rr, auth_client
+        self, mock_hs, mock_repo, mock_ss, mock_draw, auth_client
     ):
         """Not completed today: no outcome, and no reward lookup."""
         mock_hs.get_all_active_habits.return_value = [_mock_habit(id=1)]
         mock_repo.get_todays_logs_by_user = AsyncMock(return_value=[])
         mock_ss.get_streak_states.return_value = {1: _state(3)}
-        mock_rr.get_all_active = AsyncMock(return_value=[])
+        mock_draw.return_value = False
 
         _, props = _inertia_props(auth_client.get("/", **INERTIA_HEADERS))
 
         assert props["habits"][0]["todayResult"] is None
-        mock_rr.get_all_active.assert_not_called()
+        mock_draw.assert_not_called()
+
+    @patch(
+        "src.web.views.dashboard.reward_service.has_drawable_rewards", new_callable=AsyncMock
+    )
+    @patch("src.web.views.dashboard.streak_service")
+    @patch("src.web.views.dashboard.habit_log_repository")
+    @patch("src.web.views.dashboard.habit_service")
+    def test_zero_chance_losses_skip_reward_lookup(
+        self, mock_hs, mock_repo, mock_ss, mock_draw, auth_client
+    ):
+        """Issue #177: no-reward completions at 0% were no roll; no lookup needed."""
+        mock_hs.get_all_active_habits.return_value = [_mock_habit(id=1)]
+        log = _mock_habit_log(habit_id=1, total_weight_applied=100.0)
+        mock_repo.get_todays_logs_by_user = AsyncMock(return_value=[log])
+        mock_ss.get_streak_states.return_value = {1: _state(3)}
+        mock_draw.return_value = True
+
+        _, props = _inertia_props(auth_client.get("/", **INERTIA_HEADERS))
+
+        assert props["habits"][0]["todayResult"]["rolled"] is False
+        mock_draw.assert_not_called()
 
     @pytest.mark.parametrize(
         "streak,weight,expected",
@@ -575,6 +610,62 @@ class TestErrorFlashMessages:
 
         mock_messages.error.assert_called_once()
         assert "Not achieved yet" in str(mock_messages.error.call_args)
+
+
+class TestTodayResultEligibility:
+    """Issue #177, real DB: `rolled` follows the roll's eligibility filters."""
+
+    def _lost_completion(self, user, today):
+        habit = Habit.objects.create(user=user, name="Running", weight=10)
+        HabitLog.objects.create(
+            user=user, habit=habit, got_reward=False, streak_count=1,
+            habit_weight=10, total_weight_applied=75.0, last_completed_date=today,
+        )
+        return habit
+
+    def _today_result(self, auth_client, habit_id):
+        _, props = _inertia_props(auth_client.get("/", **INERTIA_HEADERS))
+        return next(h for h in props["habits"] if h["id"] == habit_id)["todayResult"]
+
+    def test_all_active_rewards_completed_is_no_roll(self, auth_client, user):
+        today = get_user_today("UTC")
+        habit = self._lost_completion(user, today)
+        reward = Reward.objects.create(user=user, name="Coffee", pieces_required=1)
+        RewardProgress.objects.create(user=user, reward=reward, pieces_earned=1)
+
+        assert self._today_result(auth_client, habit.id) == {
+            "gotReward": False, "rewardName": None, "rolled": False,
+        }
+
+    def test_all_active_rewards_at_daily_limit_is_no_roll(self, auth_client, user):
+        today = get_user_today("UTC")
+        habit = self._lost_completion(user, today)
+        reward = Reward.objects.create(
+            user=user, name="Coffee", pieces_required=5, max_daily_claims=1
+        )
+        RewardProgress.objects.create(user=user, reward=reward, pieces_earned=1)
+        winner = Habit.objects.create(user=user, name="Reading", weight=5)
+        HabitLog.objects.create(
+            user=user, habit=winner, reward=reward, got_reward=True, streak_count=1,
+            habit_weight=5, total_weight_applied=75.0, last_completed_date=today,
+        )
+
+        assert self._today_result(auth_client, habit.id)["rolled"] is False
+        # The winning completion did roll.
+        assert self._today_result(auth_client, winner.id) == {
+            "gotReward": True, "rewardName": "Coffee", "rolled": True,
+        }
+
+    def test_one_eligible_reward_and_lost_is_roll(self, auth_client, user):
+        today = get_user_today("UTC")
+        habit = self._lost_completion(user, today)
+        done = Reward.objects.create(user=user, name="Coffee", pieces_required=1)
+        RewardProgress.objects.create(user=user, reward=done, pieces_earned=1)
+        Reward.objects.create(user=user, name="Movie", pieces_required=3)
+
+        assert self._today_result(auth_client, habit.id) == {
+            "gotReward": False, "rewardName": None, "rolled": True,
+        }
 
 
 class TestDashboardTimezone:
