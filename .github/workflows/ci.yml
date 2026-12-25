@@ -44,15 +44,14 @@ jobs:
         with:
           python-version: '3.13'
           enable-cache: true
-          # uv.lock is not committed (.gitignore), so key the cache on pyproject.
-          cache-dependency-glob: pyproject.toml
+          cache-dependency-glob: uv.lock
 
-      # Without a lockfile this resolves fresh on each run, including the
-      # deploy gate that calls this workflow (YER-250). uv.lock is gitignored.
+      # --locked installs the versions from uv.lock, the same ones the image gets,
+      # and fails if the lockfile does not match pyproject.toml (run `uv lock`).
       # The default dev group ([tool.uv] dev-dependencies) brings ruff, pytest
       # and plugins.
       - name: Install dependencies
-        run: uv sync
+        run: uv sync --locked
 
       # Lint first: it is fast and fails early.
       - name: Ruff

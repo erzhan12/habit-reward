@@ -63,3 +63,21 @@ def test_ci_concurrency_does_not_cancel_deploy_runs() -> None:
     assert (
         "cancel-in-progress: ${{ github.event_name == 'pull_request' }}" in concurrency
     )
+
+
+def test_only_main_triggers_a_deploy() -> None:
+    text = DEPLOY.read_text()
+    push = _top_level_block(text, "on").split("paths-ignore:")[0]
+    assert re.findall(r"(?m)^      - (.+)$", push) == ["main"]
+    refs = re.findall(r"github\.ref == '([^']+)'", text)
+    assert refs and set(refs) == {"refs/heads/main"}
+
+
+def test_ci_and_image_install_from_the_lockfile() -> None:
+    """YER-243: production must get the dependency versions that CI tested."""
+    assert (ROOT / "uv.lock").is_file()
+    assert re.search(r"(?m)^        run: uv sync --locked$", CI.read_text())
+    dockerfile = (ROOT / "deployment" / "docker" / "Dockerfile").read_text()
+    assert "COPY pyproject.toml uv.lock ./" in dockerfile
+    assert "uv export --locked" in dockerfile
+    assert "-r pyproject.toml" not in dockerfile
