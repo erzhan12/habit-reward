@@ -4,7 +4,6 @@ on:
   push:
     branches:
       - main
-      - simple-caddy-deploy  # Also deploy from feature branch for testing
     # Do not redeploy for unrelated .github changes. paths-ignore cannot
     # re-include a file with a ! negation, so this is an explicit list
     # rather than '.github/**' (which would also skip this workflow file
@@ -108,7 +107,7 @@ jobs:
     name: Deploy to Production
     runs-on: ubuntu-latest
     needs: build
-    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/simple-caddy-deploy'
+    if: github.ref == 'refs/heads/main'
 
     steps:
       - name: Checkout code
@@ -345,7 +344,7 @@ jobs:
     name: Health Check (HTTPS)
     runs-on: ubuntu-latest
     needs: deploy
-    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/simple-caddy-deploy'
+    if: github.ref == 'refs/heads/main'
 
     steps:
       - name: Wait for services to stabilize
@@ -412,7 +411,7 @@ jobs:
     name: Prune old Docker images
     runs-on: ubuntu-latest
     needs: health-check
-    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/simple-caddy-deploy'
+    if: github.ref == 'refs/heads/main'
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1

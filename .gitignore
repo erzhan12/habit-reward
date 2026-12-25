@@ -36,9 +36,6 @@ venv/
 ENV/
 env/
 
-# uv
-uv.lock
-
 # Environment Variables
 .env
 .env.local

@@ -13,10 +13,12 @@ RUN pip install --no-cache-dir uv
 WORKDIR /app
 
 # Copy dependency files
-COPY pyproject.toml ./
+COPY pyproject.toml uv.lock ./
 
-# Install Python dependencies using uv
-RUN uv pip install --system --no-cache -r pyproject.toml
+# Install the locked versions, the same ones CI tested. --locked fails the
+# build if uv.lock does not match pyproject.toml.
+RUN uv export --locked --no-dev --no-emit-project -o /tmp/requirements.txt && \
+    uv pip install --system --no-cache -r /tmp/requirements.txt
 
 # Precompile bytecode: the app user cannot write to site-packages, so otherwise
 # every start of the container compiles all imported modules again. Skipped are
