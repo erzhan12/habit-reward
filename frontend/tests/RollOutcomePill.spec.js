@@ -75,4 +75,11 @@ describe("RollOutcomePill", () => {
     });
     expect(pillOf(loaded).classes()).not.toContain("roll-outcome-enter-from");
   });
+  it("fades in on mount when animate is set (habit just completed)", () => {
+    const wrapper = mount(RollOutcomePill, {
+      props: { result: { gotReward: true, rewardName: "Coffee", rolled: true }, rewardChance: 25, animate: true },
+      global: { stubs: { transition: false } },
+    });
+    expect(pillOf(wrapper).classes()).toContain("roll-outcome-enter-from");
+  });
 });

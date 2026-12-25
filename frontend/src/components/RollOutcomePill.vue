@@ -1,8 +1,9 @@
 <template>
-  <!-- Today's roll outcome on a completed habit (issue #177). No `appear`: a card
-       that loads already completed shows the pill without motion; it only
-       fades in when the habit gets completed while the page is open. -->
-  <Transition name="roll-outcome">
+  <!-- Today's roll outcome on a completed habit (issue #177). The parent mounts
+       this fresh when the habit flips to completed, with the result already set,
+       so the fade runs on first render only via `appear` when `animate` is set.
+       A card that loads already completed passes animate=false: no motion. -->
+  <Transition name="roll-outcome" :appear="animate">
     <span
       v-if="visible"
       class="roll-outcome"
@@ -43,6 +44,8 @@ const props = defineProps({
   result: { type: Object, default: null },
   // the chance the roll ran at
   rewardChance: { type: Number, default: 0 },
+  // fade in on mount: the habit was just completed while the page is open
+  animate: { type: Boolean, default: false },
 });
 
 const chance = computed(() => Number(props.rewardChance) || 0);

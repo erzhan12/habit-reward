@@ -390,6 +390,26 @@ class TestPropStructure:
         assert h["rewardChance"] == 25
         mock_rr.get_all_active.assert_awaited_once()
 
+    @patch("src.web.views.dashboard.reward_repository")
+    @patch("src.web.views.dashboard.streak_service")
+    @patch("src.web.views.dashboard.habit_log_repository")
+    @patch("src.web.views.dashboard.habit_service")
+    def test_no_reward_log_for_unrendered_habit_skips_reward_lookup(
+        self, mock_hs, mock_repo, mock_ss, mock_rr, auth_client
+    ):
+        """Issue #177: a no-reward log of a habit not on the page needs no lookup."""
+        mock_hs.get_all_active_habits.return_value = [_mock_habit(id=1)]
+        won = _mock_habit_log(habit_id=1, got_reward=True, reward_name="Coffee")
+        other = _mock_habit_log(habit_id=99, total_weight_applied=75.0)
+        mock_repo.get_todays_logs_by_user = AsyncMock(return_value=[won, other])
+        mock_ss.get_streak_states.return_value = {1: _state(3)}
+        mock_rr.get_all_active = AsyncMock(return_value=[MagicMock()])
+
+        _, props = _inertia_props(auth_client.get("/", **INERTIA_HEADERS))
+
+        assert [h["id"] for h in props["habits"]] == [1]
+        mock_rr.get_all_active.assert_not_called()
+
     @pytest.mark.parametrize(
         "total_weight_applied,active_rewards",
         [(100.0, [MagicMock()]), (75.0, [])],

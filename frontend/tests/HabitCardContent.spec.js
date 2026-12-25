@@ -204,4 +204,37 @@ describe("HabitCardContent", () => {
     const wrapper = mountComponent({ completedToday: true, freezeAtRisk: true, freezeUsedFor: "2026-11-17" });
     expect(wrapper.find('[data-testid="freeze-hint"]').exists()).toBe(false);
   });
+  describe("roll outcome motion (issue #177)", () => {
+    const lostRoll = { gotReward: false, rewardName: null, rolled: true };
+    const mountWithTransitions = (habit) =>
+      mount(HabitCardContent, {
+        props: { habit: { ...baseHabit, ...habit }, tc: { badge: { base: "" } } },
+        global: { stubs: { transition: false } },
+      });
+    const pillOf = (wrapper) => wrapper.find('[data-testid="roll-outcome"]');
+
+    it("fades the pill in when the habit gets completed while the page is open", async () => {
+      const wrapper = mountWithTransitions({ completedToday: false, todayResult: null });
+      expect(pillOf(wrapper).exists()).toBe(false);
+
+      // the Inertia reload delivers completedToday and todayResult together
+      await wrapper.setProps({
+        habit: { ...baseHabit, completedToday: true, rewardChance: 25, todayResult: lostRoll },
+      });
+      expect(pillOf(wrapper).exists()).toBe(true);
+      expect(pillOf(wrapper).classes()).toContain("roll-outcome-enter-from");
+      expect(pillOf(wrapper).classes()).toContain("roll-outcome-enter-active");
+    });
+
+    it("shows the pill without motion on a card that loads already completed", () => {
+      const wrapper = mountWithTransitions({
+        completedToday: true,
+        rewardChance: 25,
+        todayResult: lostRoll,
+      });
+      expect(pillOf(wrapper).exists()).toBe(true);
+      expect(pillOf(wrapper).classes()).not.toContain("roll-outcome-enter-from");
+      expect(pillOf(wrapper).classes()).not.toContain("roll-outcome-enter-active");
+    });
+  });
 });

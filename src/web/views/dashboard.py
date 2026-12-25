@@ -65,9 +65,12 @@ async def dashboard(request):
 
     # Whether a no-reward completion today was a real roll (issue #177): with no
     # active rewards there is nothing to draw, so the UI shows no outcome pill.
-    # Fetched once, and only when some completion today won nothing.
+    # Fetched once, and only when a rendered habit's completion today won nothing.
+    rendered_habit_ids = {habit.id for habit in all_habits}
     has_active_rewards = None
-    if any(not log.got_reward for log in todays_logs):
+    if any(
+        not log.got_reward and log.habit_id in rendered_habit_ids for log in todays_logs
+    ):
         has_active_rewards = bool(
             await maybe_await(reward_repository.get_all_active(user.id))
         )
@@ -91,7 +94,9 @@ async def dashboard(request):
             reward_name = log.reward.name if log.reward_id and log.reward else None
             # The chance that actually applied: the stored no-reward % snapshot.
             reward_chance = round(100 - log.total_weight_applied)
-            # No roll happened at 0% or with no rewards to draw from.
+            # No roll happened at 0% or with no rewards to draw from. `rolled` is
+            # inferred from the user's *current* active rewards, not stored at roll
+            # time, so adding/removing rewards later in the day can change it.
             rolled = bool(log.got_reward) or (reward_chance > 0 and bool(has_active_rewards))
             today_result = {
                 "gotReward": bool(log.got_reward),

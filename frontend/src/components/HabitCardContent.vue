@@ -48,6 +48,7 @@
         v-else
         :result="habit.todayResult"
         :reward-chance="Number(habit.rewardChance) || 0"
+        :animate="justCompleted"
       />
     </div>
 
@@ -58,7 +59,7 @@
 </template>
 
 <script setup>
-import { computed } from "vue";
+import { computed, ref, watch } from "vue";
 import { useTheme } from "../composables/useTheme.js";
 import OddsChip from "./OddsChip.vue";
 import RollOutcomePill from "./RollOutcomePill.vue";
@@ -72,6 +73,17 @@ const props = defineProps({
 });
 
 const { themeConfig } = useTheme();
+
+// True once the habit flips to completed while this card is mounted, so the roll
+// outcome pill fades in; a card that loads already completed stays still. The
+// pre-flush watcher runs before the render that mounts the pill.
+const justCompleted = ref(false);
+watch(
+  () => props.habit.completedToday,
+  (done, wasDone) => {
+    justCompleted.value = !!done && !wasDone;
+  },
+);
 
 // habitCard theme config with safe defaults (matches DEFAULTS in themes/index.js)
 const hc = computed(() => ({
