@@ -303,15 +303,17 @@ class TestDashboard:
 class TestPropStructure:
     """Verify prop shapes returned by Inertia views."""
 
+    @patch("src.web.views.dashboard.reward_repository")
     @patch("src.web.views.dashboard.streak_service")
     @patch("src.web.views.dashboard.habit_log_repository")
     @patch("src.web.views.dashboard.habit_service")
-    def test_dashboard_prop_structure(self, mock_hs, mock_repo, mock_ss, auth_client):
+    def test_dashboard_prop_structure(self, mock_hs, mock_repo, mock_ss, mock_rr, auth_client):
         habit = _mock_habit(id=1, name="Running", weight=10)
         mock_hs.get_all_active_habits.return_value = [habit]
         log = _mock_habit_log(habit_id=1)
         mock_repo.get_todays_logs_by_user = AsyncMock(return_value=[log])
         mock_ss.get_streak_states.return_value = {1: _state(3)}
+        mock_rr.get_all_active = AsyncMock(return_value=[])
 
         response = auth_client.get("/", **INERTIA_HEADERS)
         component, props = _inertia_props(response)
@@ -323,7 +325,8 @@ class TestPropStructure:
         assert h["name"] == "Running"
         assert h["streak"] == 3
         assert h["completedToday"] is True
-        assert h["todayResult"] == {"gotReward": False, "rewardName": None}
+        # No active rewards: nothing was drawn.
+        assert h["todayResult"] == {"gotReward": False, "rewardName": None, "rolled": False}
         assert props["stats"]["completedToday"] == 1
         assert props["stats"]["totalToday"] == 1
 
@@ -343,7 +346,93 @@ class TestPropStructure:
         _, props = _inertia_props(response)
 
         h = props["habits"][0]
-        assert h["todayResult"] == {"gotReward": True, "rewardName": "Coffee"}
+        assert h["todayResult"] == {"gotReward": True, "rewardName": "Coffee", "rolled": True}
+        assert h["rewardChance"] == 25
+
+    @patch("src.web.views.dashboard.reward_repository")
+    @patch("src.web.views.dashboard.streak_service")
+    @patch("src.web.views.dashboard.habit_log_repository")
+    @patch("src.web.views.dashboard.habit_service")
+    def test_today_result_reward_won_skips_reward_lookup(
+        self, mock_hs, mock_repo, mock_ss, mock_rr, auth_client
+    ):
+        """Issue #177: a won roll needs no extra query to know a roll happened."""
+        mock_hs.get_all_active_habits.return_value = [_mock_habit(id=1)]
+        log = _mock_habit_log(habit_id=1, got_reward=True, reward_name="A" * 120)
+        mock_repo.get_todays_logs_by_user = AsyncMock(return_value=[log])
+        mock_ss.get_streak_states.return_value = {1: _state(3)}
+        mock_rr.get_all_active = AsyncMock(return_value=[])
+
+        _, props = _inertia_props(auth_client.get("/", **INERTIA_HEADERS))
+
+        # Long names are sent whole; the UI truncates them.
+        assert props["habits"][0]["todayResult"] == {
+            "gotReward": True, "rewardName": "A" * 120, "rolled": True,
+        }
+        mock_rr.get_all_active.assert_not_called()
+
+    @patch("src.web.views.dashboard.reward_repository")
+    @patch("src.web.views.dashboard.streak_service")
+    @patch("src.web.views.dashboard.habit_log_repository")
+    @patch("src.web.views.dashboard.habit_service")
+    def test_today_result_no_reward_won(self, mock_hs, mock_repo, mock_ss, mock_rr, auth_client):
+        """Issue #177: rolled at 25% with rewards configured, won nothing."""
+        mock_hs.get_all_active_habits.return_value = [_mock_habit(id=1)]
+        log = _mock_habit_log(habit_id=1, total_weight_applied=75.0)
+        mock_repo.get_todays_logs_by_user = AsyncMock(return_value=[log])
+        mock_ss.get_streak_states.return_value = {1: _state(3)}
+        mock_rr.get_all_active = AsyncMock(return_value=[MagicMock()])
+
+        _, props = _inertia_props(auth_client.get("/", **INERTIA_HEADERS))
+
+        h = props["habits"][0]
+        assert h["todayResult"] == {"gotReward": False, "rewardName": None, "rolled": True}
+        assert h["rewardChance"] == 25
+        mock_rr.get_all_active.assert_awaited_once()
+
+    @pytest.mark.parametrize(
+        "total_weight_applied,active_rewards",
+        [(100.0, [MagicMock()]), (75.0, [])],
+        ids=["zero-chance", "no-rewards-configured"],
+    )
+    @patch("src.web.views.dashboard.reward_repository")
+    @patch("src.web.views.dashboard.streak_service")
+    @patch("src.web.views.dashboard.habit_log_repository")
+    @patch("src.web.views.dashboard.habit_service")
+    def test_today_result_no_roll(
+        self, mock_hs, mock_repo, mock_ss, mock_rr, auth_client,
+        total_weight_applied, active_rewards,
+    ):
+        """Issue #177: 0% chance or no rewards to draw -> rolled is False."""
+        mock_hs.get_all_active_habits.return_value = [_mock_habit(id=1)]
+        log = _mock_habit_log(habit_id=1, total_weight_applied=total_weight_applied)
+        mock_repo.get_todays_logs_by_user = AsyncMock(return_value=[log])
+        mock_ss.get_streak_states.return_value = {1: _state(3)}
+        mock_rr.get_all_active = AsyncMock(return_value=active_rewards)
+
+        _, props = _inertia_props(auth_client.get("/", **INERTIA_HEADERS))
+
+        assert props["habits"][0]["todayResult"] == {
+            "gotReward": False, "rewardName": None, "rolled": False,
+        }
+
+    @patch("src.web.views.dashboard.reward_repository")
+    @patch("src.web.views.dashboard.streak_service")
+    @patch("src.web.views.dashboard.habit_log_repository")
+    @patch("src.web.views.dashboard.habit_service")
+    def test_today_result_none_for_open_habit(
+        self, mock_hs, mock_repo, mock_ss, mock_rr, auth_client
+    ):
+        """Not completed today: no outcome, and no reward lookup."""
+        mock_hs.get_all_active_habits.return_value = [_mock_habit(id=1)]
+        mock_repo.get_todays_logs_by_user = AsyncMock(return_value=[])
+        mock_ss.get_streak_states.return_value = {1: _state(3)}
+        mock_rr.get_all_active = AsyncMock(return_value=[])
+
+        _, props = _inertia_props(auth_client.get("/", **INERTIA_HEADERS))
+
+        assert props["habits"][0]["todayResult"] is None
+        mock_rr.get_all_active.assert_not_called()
 
     @pytest.mark.parametrize(
         "streak,weight,expected",

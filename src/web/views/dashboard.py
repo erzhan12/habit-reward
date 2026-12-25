@@ -12,7 +12,7 @@ from django_ratelimit.core import is_ratelimited
 from inertia import render as inertia_render
 
 from src.bot.timezone_utils import get_user_today
-from src.core.repositories import habit_log_repository
+from src.core.repositories import habit_log_repository, reward_repository
 from src.services.habit_service import habit_service
 from src.services.reward_service import reward_service
 from src.services.streak_service import streak_service
@@ -63,6 +63,15 @@ async def dashboard(request):
         streak_service.get_streak_states(user.id, all_habits, tz)
     )
 
+    # Whether a no-reward completion today was a real roll (issue #177): with no
+    # active rewards there is nothing to draw, so the UI shows no outcome pill.
+    # Fetched once, and only when some completion today won nothing.
+    has_active_rewards = None
+    if any(not log.got_reward for log in todays_logs):
+        has_active_rewards = bool(
+            await maybe_await(reward_repository.get_all_active(user.id))
+        )
+
     # Build habit list with streak and completion info
     habits = []
     completed_count = 0
@@ -80,9 +89,15 @@ async def dashboard(request):
         today_result = None
         if is_completed and log is not None:
             reward_name = log.reward.name if log.reward_id and log.reward else None
-            today_result = {"gotReward": log.got_reward, "rewardName": reward_name}
             # The chance that actually applied: the stored no-reward % snapshot.
             reward_chance = round(100 - log.total_weight_applied)
+            # No roll happened at 0% or with no rewards to draw from.
+            rolled = bool(log.got_reward) or (reward_chance > 0 and bool(has_active_rewards))
+            today_result = {
+                "gotReward": bool(log.got_reward),
+                "rewardName": reward_name if log.got_reward else None,
+                "rolled": rolled,
+            }
             next_streak = streak + 1
         else:
             # Chance of the next completion (feature 0048: streak only).
