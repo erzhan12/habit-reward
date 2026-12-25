@@ -136,7 +136,7 @@ The web login flow uses a bot-based Confirm/Deny mechanism instead of passwords:
 
 **Cache-based anti-enumeration** — A pending marker is written to the cache for every login request (valid or not). The status endpoint checks the cache first, so responses for unknown usernames are indistinguishable from real ones.
 
-**Cleanup scheduling** — Expired `WebLoginRequest` rows are purged by the `cleanup_expired_web_logins` management command, which should be scheduled via cron or a task runner.
+**Cleanup scheduling** — Expired `WebLoginRequest` rows are purged by the `cleanup_expired_logins` management command, which should be scheduled via cron or a task runner.
 
 ## How It Works
 
