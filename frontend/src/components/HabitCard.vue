@@ -114,6 +114,6 @@ const densityPadding = computed(() => {
 <style scoped>
 /* Scoped selector (class + data attribute) outranks the theme's Tailwind border colour. */
 .habit-card--won {
-  border-color: rgba(245, 158, 11, 0.28);
+  border-color: var(--roll-won-card-border); /* light/dark values in app.css */
 }
 </style>

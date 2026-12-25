@@ -79,18 +79,18 @@ const title = computed(() => `${name.value} · ${chance.value}%`);
   white-space: nowrap;
 }
 
-/* Calm, no red: the habit was still completed. */
+/* Calm, no red: the habit was still completed. Colours per light/dark theme in app.css. */
 .roll-outcome--none {
-  background: rgba(148, 163, 184, 0.12);
+  background: var(--roll-none-bg);
   border: 1px solid transparent;
-  color: #9ca3af;
+  color: var(--roll-none-text);
 }
 
 /* Warm amber, so it does not clash with the green Done buttons. */
 .roll-outcome--won {
-  background: rgba(245, 158, 11, 0.14);
-  border: 1px solid rgba(245, 158, 11, 0.35);
-  color: #fbbf24;
+  background: var(--roll-won-bg);
+  border: 1px solid var(--roll-won-border);
+  color: var(--roll-won-text);
   font-weight: 500;
 }
 
@@ -112,7 +112,7 @@ const title = computed(() => `${name.value} · ${chance.value}%`);
 }
 
 .roll-outcome--won .roll-outcome__pct {
-  opacity: 0.75;
+  opacity: var(--roll-won-pct-opacity);
 }
 
 .roll-outcome-enter-active {

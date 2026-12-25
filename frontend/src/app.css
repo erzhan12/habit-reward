@@ -185,3 +185,36 @@ body {
   --color-border: #1e2c23;
   --color-track: #16241c;
 }
+
+/* =========================================================
+   Reward roll outcome (issue #177): Today pill + won-card border.
+   The base values are tuned for dark themes. Light themes get darker
+   amber/slate text so the pill stays readable (>= 4.5:1 on the card).
+   Read by RollOutcomePill.vue and HabitCard.vue through var(), so the
+   scoped rules keep their specificity and need no :global().
+   No data-theme yet (first paint, before useTheme sets it) means the
+   default theme, clean_modern, which is light.
+   ========================================================= */
+:root {
+  --roll-won-bg: rgba(245, 158, 11, 0.14);
+  --roll-won-border: rgba(245, 158, 11, 0.35);
+  --roll-won-text: #fbbf24;
+  --roll-won-pct-opacity: 0.75;
+  --roll-won-card-border: rgba(245, 158, 11, 0.28);
+  --roll-none-bg: rgba(148, 163, 184, 0.12);
+  --roll-none-text: #9ca3af;
+}
+
+:root:not([data-theme]),
+[data-theme="clean_modern"],
+[data-theme="minimalist_zen"],
+[data-theme="ticket_stub"] {
+  --roll-won-bg: rgba(217, 119, 6, 0.12);
+  --roll-won-border: rgba(217, 119, 6, 0.35);
+  --roll-won-text: #92400e;
+  --roll-won-pct-opacity: 0.8;
+  --roll-won-card-border: rgba(217, 119, 6, 0.38);
+  --roll-none-bg: rgba(100, 116, 139, 0.10);
+  /* The themes' secondary text tokens land at ~4.0-4.3:1 on this pill, so use slate-600. */
+  --roll-none-text: #475569;
+}
