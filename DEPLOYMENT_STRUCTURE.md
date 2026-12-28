@@ -184,7 +184,7 @@ docker-compose exec web python manage.py createsuperuser
 
 ### For Existing Deployments
 
-If you have an existing deployment, re-copy the `deployment/` directory and re-run `./scripts/deploy-caddy.sh`.
+If you have an existing deployment, re-copy the `deployment/` directory and re-run `./deployment/scripts/deploy-caddy.sh` (on the server: `./scripts/` in the deploy directory).
 
 3. **Or simpler - re-copy everything:**
    ```bash

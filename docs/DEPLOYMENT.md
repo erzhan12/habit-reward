@@ -38,7 +38,7 @@ Push to GitHub (main) → GitHub Actions → CI checks (ci.yml) →
 Build Docker Image → Push to Registry → SSH to VPS → Pull & Deploy → Verify
 ```
 
-The deploy `test` job calls `.github/workflows/ci.yml` (YER-250), so production uses the same ruff, pytest, vitest, frontend build and Caddyfile checks as a pull request. The SSH host-key pin check is a separate `ssh-pin` job. If that gate is red and a hotfix cannot wait, use the manual fallback in `scripts/deploy-caddy.sh`.
+The deploy `test` job calls `.github/workflows/ci.yml` (YER-250), so production uses the same ruff, pytest, vitest, frontend build and Caddyfile checks as a pull request. The SSH host-key pin check is a separate `ssh-pin` job. If that gate is red and a hotfix cannot wait, use the manual fallback in `deployment/scripts/deploy-caddy.sh` (on the server the same script sits in `scripts/`, because `deployment/` is unpacked flat there).
 
 ---
 

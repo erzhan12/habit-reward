@@ -77,7 +77,7 @@ cd /home/deploy/habit_reward_bot
 
 ### Scripts
 
-#### `scripts/entrypoint.sh`
+#### `deployment/scripts/entrypoint.sh`
 Container startup script that:
 - Copies the static files collected at image build into the `staticfiles` mount
 - Runs the container command, by default `python manage.py start_web`
@@ -90,17 +90,17 @@ Container startup script that:
 
 On a stop signal, requests still running after 3 seconds are cut off. A container started with another command skips migrations and the superuser check.
 
-#### `scripts/deploy-caddy.sh`
+#### `deployment/scripts/deploy-caddy.sh`
 Manual deployment script (fallback if GitHub Actions deployment fails) that:
 - Pulls the latest app image
 - Restarts the Compose stack
 
-#### `scripts/prune-images.sh`
+#### `deployment/scripts/prune-images.sh`
 Runs on the server after a healthy deploy:
 - Keeps the running image and the two newest others as rollback targets
 - Rollback steps: `docs/DEPLOYMENT.md`, "Rollback Procedures"
 
-#### `scripts/local-test.sh`
+#### `deployment/scripts/local-test.sh`
 Local testing helper that:
 - Validates configuration
 - Builds and starts containers
