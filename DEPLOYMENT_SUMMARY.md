@@ -317,7 +317,7 @@ The following secrets must be added to GitHub repository:
 
 5. **Deploy**
    - Push to main branch (automated)
-   - OR run `scripts/deploy-caddy.sh` manually
+   - OR run `deployment/scripts/deploy-caddy.sh` manually
    - Monitor deployment logs
    - Verify functionality
 

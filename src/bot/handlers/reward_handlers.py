@@ -1917,7 +1917,7 @@ async def reward_toggle_back(update: Update, context: ContextTypes.DEFAULT_TYPE)
     lang = await get_message_language_async(telegram_id, update)
 
     await query.edit_message_text(
-        msg('MENU_REWARDS_TEXT', lang),
+        msg('REWARDS_MENU_TITLE', lang),
         reply_markup=build_rewards_menu_keyboard(lang),
         parse_mode="HTML"
     )

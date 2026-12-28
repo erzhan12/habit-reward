@@ -57,6 +57,11 @@ jobs:
       - name: Ruff
         run: uv run ruff check src/ tests/ --output-format=github
 
+      # Calls that forget a required argument (issue #181). Only Pyright's
+      # "Argument missing" diagnostics fail the job; see the script.
+      - name: Pyright missing arguments
+        run: uv run python scripts/ci/check_pyright_missing_args.py
+
       # Model changes without a committed migration (YER-249: User.theme
       # choices drifted from 0030) fail here instead of on deploy.
       - name: Check for missing migrations
@@ -98,6 +103,11 @@ jobs:
       - name: Production build
         working-directory: frontend
         run: npm run build
+
+      # The minifier can glue filter functions together (`grayscale(1)opacity(.5)`),
+      # which browsers drop (PR #51, issue #181).
+      - name: Built CSS filter spacing
+        run: python3 scripts/ci/check_css_filter_spacing.py
 
   # Issue #149: one Caddy serves every *.habitreward.org site. Without this job
   # an invalid Caddyfile is found only by `caddy reload` during the deploy.
