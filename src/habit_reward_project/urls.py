@@ -2,9 +2,16 @@
 
 from django.contrib import admin
 from django.urls import include, path
+from django.views.decorators.csrf import csrf_exempt
 from django.views.generic import RedirectView
 
-from src.bot.webhook_handler import telegram_webhook
+
+@csrf_exempt
+async def telegram_webhook(request):
+    """Load the Telegram bot stack on the first webhook request, not at startup."""
+    from src.bot.webhook_handler import telegram_webhook as view
+
+    return await view(request)
 
 urlpatterns = [
     path('favicon.ico', RedirectView.as_view(url='/static/favicon.ico', permanent=True)),

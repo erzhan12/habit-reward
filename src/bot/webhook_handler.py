@@ -33,6 +33,7 @@ application = (
     .build()
 )
 _initialized = False
+_handlers_registered = False
 
 
 def setup_handlers_sync():
@@ -129,8 +130,13 @@ async def _ensure_initialized():
 
     Note: We skip calling get_me() to avoid timeout on first webhook request.
     """
-    global _initialized
+    global _initialized, _handlers_registered
     if not _initialized:
+        if not _handlers_registered:
+            # Registered here rather than in CoreConfig.ready(): importing the
+            # bot handlers pulls in python-telegram-bot and slows every start.
+            setup_handlers_sync()
+            _handlers_registered = True
         logger.info("🔧 Initializing Telegram Application (lazy init)...")
         # Initialize the entire application (not just the bot)
         # In python-telegram-bot v20+, Application.initialize() is required for webhook mode
