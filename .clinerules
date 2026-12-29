@@ -1,3 +1,9 @@
 # Project-specific rules for Claude/Cursor AI
 
 Read `AGENTS.md` and the files in `.claude/rules/`. They are the project's instructions for every agent.
+
+The essentials, in case those files are not loaded:
+
+- Run Python through `uv run`; add packages with `uv add`.
+- User-facing bot strings come from `msg()` in `src/bot/messages.py`; Telegram messages use HTML, not Markdown.
+- Before committing, run `make lint` and `make test`.
