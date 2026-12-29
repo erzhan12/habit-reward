@@ -67,6 +67,8 @@ async def test_sends_html_to_user():
     row = await TelegramMessageDeletion.objects.aget()
     assert (row.chat_id, row.message_id) == ("42", 501)
     assert abs(row.delete_after - timezone.now() - timedelta(hours=24)) < timedelta(minutes=1)
+    # Must outlast delete_after, or the cleanup drops the row before deleting the message.
+    assert abs(row.expires_at - timezone.now() - timedelta(hours=48)) < timedelta(minutes=1)
 
 
 @pytest.mark.asyncio
