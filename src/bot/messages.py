@@ -99,6 +99,8 @@ class Messages:
     BUTTON_NO = "❌ No"
     BUTTON_EXEMPT_NONE = "None"
     BUTTON_EXEMPT_WEEKENDS = "Weekends (Sat/Sun)"
+    # Space-separated, Monday first (ISO weekday 1-7)
+    SHORT_WEEKDAYS = "Mon Tue Wed Thu Fri Sat Sun"
 
     # Welcome/Help Messages
     HELP_START_MESSAGE = """🎯 <b>Welcome to Habit Reward System!</b>
@@ -200,7 +202,11 @@ The longer your streak, the higher your reward chance: from 20% up to 50%. Missi
     HELP_EDIT_HABIT_CATEGORY_PROMPT = "Current category: <b>{current_category}</b>\n\nSelect new category:"
     HELP_EDIT_HABIT_GRACE_DAYS_PROMPT = "Current grace days: <b>{current_grace_days}</b>\n\nSelect new grace days:"
     HELP_EDIT_HABIT_EXEMPT_DAYS_PROMPT = "Current exempt days: <b>{current_exempt_days}</b>\n\nSelect new exempt days:"
-    HELP_EDIT_HABIT_CONFIRM = "Review changes:\n<b>Name:</b> {old_name} → {new_name}\n<b>Weight:</b> {old_weight} → {new_weight}\n<b>Grace Days:</b> {old_grace_days} → {new_grace_days}\n<b>Exempt Days:</b> {old_exempt_days} → {new_exempt_days}\n\nSave changes?"
+    HELP_EDIT_HABIT_API_NOTIFY_PROMPT = "Telegram message when this habit is completed through the API: <b>{current}</b>\n\nSend it?"
+    LABEL_NOTIFY_ON = "On"
+    LABEL_NOTIFY_OFF = "Off"
+    INFO_COMPLETED_VIA_API = "🔌 <b>Marked through the API</b>"
+    HELP_EDIT_HABIT_CONFIRM = "Review changes:\n<b>Name:</b> {old_name} → {new_name}\n<b>Weight:</b> {old_weight} → {new_weight}\n<b>Grace Days:</b> {old_grace_days} → {new_grace_days}\n<b>Exempt Days:</b> {old_exempt_days} → {new_exempt_days}\n<b>API notification:</b> {old_notify} → {new_notify}\n\nSave changes?"
     SUCCESS_HABIT_UPDATED = "✅ Habit '<b>{name}</b>' updated successfully!"
     HELP_REMOVE_HABIT_SELECT = "Select a habit to remove:"
     HELP_REMOVE_HABIT_CONFIRM = "Are you sure you want to remove '<b>{name}</b>'?\n\n⚠️ This will deactivate the habit. Your history will be preserved."
@@ -426,6 +432,7 @@ Use this key in your app with the header:
             'BUTTON_NO': "❌ Нет",
             'BUTTON_EXEMPT_NONE': "Нет",
             'BUTTON_EXEMPT_WEEKENDS': "Выходные (Сб/Вс)",
+            'SHORT_WEEKDAYS': "Пн Вт Ср Чт Пт Сб Вс",
 
             # Welcome/Help Messages
             'HELP_START_MESSAGE': """🎯 <b>Добро пожаловать в систему наград за привычки!</b>
@@ -527,7 +534,11 @@ Use this key in your app with the header:
             'HELP_EDIT_HABIT_CATEGORY_PROMPT': "Текущая категория: <b>{current_category}</b>\n\nВыберите новую категорию:",
             'HELP_EDIT_HABIT_GRACE_DAYS_PROMPT': "Текущие дни отсрочки: <b>{current_grace_days}</b>\n\nВыберите новые дни отсрочки:",
             'HELP_EDIT_HABIT_EXEMPT_DAYS_PROMPT': "Текущие исключённые дни: <b>{current_exempt_days}</b>\n\nВыберите новые исключённые дни:",
-            'HELP_EDIT_HABIT_CONFIRM': "Проверьте изменения:\n<b>Название:</b> {old_name} → {new_name}\n<b>Вес:</b> {old_weight} → {new_weight}\n<b>Дни отсрочки:</b> {old_grace_days} → {new_grace_days}\n<b>Исключённые дни:</b> {old_exempt_days} → {new_exempt_days}\n\nСохранить изменения?",
+            'HELP_EDIT_HABIT_API_NOTIFY_PROMPT': "Сообщение в Telegram, когда привычка отмечена через API: <b>{current}</b>\n\nОтправлять?",
+            'LABEL_NOTIFY_ON': "Вкл.",
+            'LABEL_NOTIFY_OFF': "Выкл.",
+            'INFO_COMPLETED_VIA_API': "🔌 <b>Отмечено через API</b>",
+            'HELP_EDIT_HABIT_CONFIRM': "Проверьте изменения:\n<b>Название:</b> {old_name} → {new_name}\n<b>Вес:</b> {old_weight} → {new_weight}\n<b>Дни отсрочки:</b> {old_grace_days} → {new_grace_days}\n<b>Исключённые дни:</b> {old_exempt_days} → {new_exempt_days}\n<b>Уведомление при отметке через API:</b> {old_notify} → {new_notify}\n\nСохранить изменения?",
             'SUCCESS_HABIT_UPDATED': "✅ Привычка '<b>{name}</b>' успешно обновлена!",
             'HELP_REMOVE_HABIT_SELECT': "Выберите привычку для удаления:",
             'HELP_REMOVE_HABIT_CONFIRM': "Вы уверены, что хотите удалить '<b>{name}</b>'?\n\n⚠️ Это деактивирует привычку. Ваша история будет сохранена.",
@@ -751,6 +762,7 @@ Use this key in your app with the header:
             'BUTTON_NO': "❌ Жоқ",
             'BUTTON_EXEMPT_NONE': "Жоқ",
             'BUTTON_EXEMPT_WEEKENDS': "Демалыс (Сн/Жк)",
+            'SHORT_WEEKDAYS': "Дс Сс Ср Бс Жм Сн Жк",
 
             # Welcome/Help Messages
             'HELP_START_MESSAGE': """🎯 <b>Әдеттер үшін сыйлықтар жүйесіне қош келдіңіз!</b>
@@ -852,7 +864,11 @@ Use this key in your app with the header:
             'HELP_EDIT_HABIT_CATEGORY_PROMPT': "Ағымдағы санат: <b>{current_category}</b>\n\nЖаңа санатты таңдаңыз:",
             'HELP_EDIT_HABIT_GRACE_DAYS_PROMPT': "Ағымдағы шегерім күндері: <b>{current_grace_days}</b>\n\nЖаңа шегерім күндерін таңдаңыз:",
             'HELP_EDIT_HABIT_EXEMPT_DAYS_PROMPT': "Ағымдағы ерекше күндер: <b>{current_exempt_days}</b>\n\nЖаңа ерекше күндерді таңдаңыз:",
-            'HELP_EDIT_HABIT_CONFIRM': "Өзгерістерді тексеріңіз:\n<b>Аты:</b> {old_name} → {new_name}\n<b>Салмақ:</b> {old_weight} → {new_weight}\n<b>Шегерім күндері:</b> {old_grace_days} → {new_grace_days}\n<b>Ерекше күндер:</b> {old_exempt_days} → {new_exempt_days}\n\nӨзгерістерді сақтау керек пе?",
+            'HELP_EDIT_HABIT_API_NOTIFY_PROMPT': "Әдет API арқылы белгіленгенде Telegram хабарламасы: <b>{current}</b>\n\nЖіберу керек пе?",
+            'LABEL_NOTIFY_ON': "Қосулы",
+            'LABEL_NOTIFY_OFF': "Өшірулі",
+            'INFO_COMPLETED_VIA_API': "🔌 <b>API арқылы белгіленді</b>",
+            'HELP_EDIT_HABIT_CONFIRM': "Өзгерістерді тексеріңіз:\n<b>Аты:</b> {old_name} → {new_name}\n<b>Салмақ:</b> {old_weight} → {new_weight}\n<b>Шегерім күндері:</b> {old_grace_days} → {new_grace_days}\n<b>Ерекше күндер:</b> {old_exempt_days} → {new_exempt_days}\n<b>API хабарламасы:</b> {old_notify} → {new_notify}\n\nӨзгерістерді сақтау керек пе?",
             'SUCCESS_HABIT_UPDATED': "✅ '<b>{name}</b>' әдеті сәтті жаңартылды!",
             'HELP_REMOVE_HABIT_SELECT': "Жою үшін әдетті таңдаңыз:",
             'HELP_REMOVE_HABIT_CONFIRM': "Сіз '<b>{name}</b>' жоюға сенімдісіз бе?\n\n⚠️ Бұл әдетті белсенсіз етеді. Тарихыңыз сақталады.",

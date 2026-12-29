@@ -4,7 +4,7 @@ import logging
 from datetime import date
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, BackgroundTasks, Depends, Query
 from pydantic import BaseModel, Field
 
 from src.api.dependencies.auth import get_current_active_user, get_current_user_flexible
@@ -15,6 +15,8 @@ from src.api.exceptions import (
     ServiceUnavailableException,
     ValidationException,
 )
+from src.bot.api_completion_notifier import ApiCompletion, notify_api_completions
+from src.bot.timezone_utils import get_user_today
 from src.core.models import User
 from src.core.repositories import habit_repository
 from src.services.habit_service import habit_service
@@ -37,6 +39,9 @@ class HabitResponse(BaseModel):
     allowed_skip_days: int
     exempt_weekdays: list[int]
     active: bool
+    notify_on_api_completion: bool = Field(
+        description="Send a Telegram message when this habit is completed through the API"
+    )
     # Freezes in the DB inventory (feature 0048). May still include a freeze whose
     # guard day has ended until the burn job runs; /streaks reports the effective count.
     freeze_count: int = Field(
@@ -108,6 +113,18 @@ def _freeze_fields(result) -> dict:
     }
 
 
+def _past_date(target_date: date | None, today: date) -> date | None:
+    """The completion date when it is before the user's today, else None."""
+    return target_date if target_date is not None and target_date < today else None
+
+
+def _schedule_notification(
+    background_tasks: BackgroundTasks, user: User, completions: list[ApiCompletion]
+) -> None:
+    """Send one Telegram message about these completions after the response (issue #184)."""
+    background_tasks.add_task(notify_api_completions, user.telegram_id, user.language, completions)
+
+
 # Request Models
 class HabitCreateRequest(BaseModel):
     """Habit creation request."""
@@ -117,6 +134,7 @@ class HabitCreateRequest(BaseModel):
     category: str | None = Field(default=None, max_length=100)
     allowed_skip_days: int = Field(default=0, ge=0, le=7)
     exempt_weekdays: list[int] = Field(default_factory=list)
+    notify_on_api_completion: bool = False
 
 
 class HabitUpdateRequest(BaseModel):
@@ -128,6 +146,7 @@ class HabitUpdateRequest(BaseModel):
     allowed_skip_days: int | None = Field(default=None, ge=0, le=7)
     exempt_weekdays: list[int] | None = None
     active: bool | None = None
+    notify_on_api_completion: bool | None = None
 
 
 class HabitCompleteRequest(BaseModel):
@@ -215,6 +234,7 @@ async def list_habits(
                 exempt_weekdays=h.exempt_weekdays or [],
                 freeze_count=h.freeze_count,
                 active=h.active,
+                notify_on_api_completion=h.notify_on_api_completion,
             )
             for h in habits
         ],
@@ -260,6 +280,7 @@ async def get_habit(
         exempt_weekdays=habit.exempt_weekdays or [],
         freeze_count=habit.freeze_count,
         active=habit.active,
+        notify_on_api_completion=habit.notify_on_api_completion,
     )
 
 
@@ -312,6 +333,7 @@ async def create_habit(
                 "allowed_skip_days": request.allowed_skip_days,
                 "exempt_weekdays": request.exempt_weekdays,
                 "active": True,
+                "notify_on_api_completion": request.notify_on_api_completion,
             }
         )
     )
@@ -329,6 +351,7 @@ async def create_habit(
         exempt_weekdays=habit.exempt_weekdays or [],
         freeze_count=habit.freeze_count,
         active=habit.active,
+        notify_on_api_completion=habit.notify_on_api_completion,
     )
 
 
@@ -400,6 +423,8 @@ async def update_habit(
         update_dict["exempt_weekdays"] = request.exempt_weekdays
     if request.active is not None:
         update_dict["active"] = request.active
+    if request.notify_on_api_completion is not None:
+        update_dict["notify_on_api_completion"] = request.notify_on_api_completion
 
     if update_dict:
         if habit_service.STREAK_SETTINGS & set(update_dict):
@@ -424,6 +449,7 @@ async def update_habit(
         exempt_weekdays=habit.exempt_weekdays or [],
         freeze_count=habit.freeze_count,
         active=habit.active,
+        notify_on_api_completion=habit.notify_on_api_completion,
     )
 
 
@@ -466,6 +492,7 @@ async def delete_habit(
 async def complete_habit(
     habit_id: int,
     request: HabitCompleteRequest,
+    background_tasks: BackgroundTasks,
     current_user: Annotated[User, Depends(get_current_user_flexible)],
 ) -> HabitCompletionResponse:
     """Complete a habit and receive reward.
@@ -473,6 +500,7 @@ async def complete_habit(
     Args:
         habit_id: Habit primary key
         request: Completion request with optional target_date
+        background_tasks: Runs the Telegram notification after the response
         current_user: Currently authenticated user
 
     Returns:
@@ -501,6 +529,8 @@ async def complete_habit(
     if habit.user_id != current_user.id:
         raise ForbiddenException(message="Access denied", code="NOT_OWNER")
 
+    today = get_user_today(current_user.timezone or "UTC")
+
     # Process completion through service
     try:
         result = await maybe_await(
@@ -520,6 +550,11 @@ async def complete_habit(
     except ServiceBusyError:
         logger.warning("Habit completion busy for user %s on habit %s", current_user.id, habit_id)
         raise ServiceUnavailableException()
+
+    if habit.notify_on_api_completion:
+        _schedule_notification(
+            background_tasks, current_user, [ApiCompletion(result, _past_date(request.target_date, today))]
+        )
 
     # Build response
     reward_response = None
@@ -568,12 +603,14 @@ async def complete_habit(
 @router.post("/batch-complete", response_model=BatchCompletionResponse)
 async def batch_complete_habits(
     request: BatchCompletionRequest,
+    background_tasks: BackgroundTasks,
     current_user: Annotated[User, Depends(get_current_user_flexible)],
 ) -> BatchCompletionResponse:
     """Complete multiple habits at once.
 
     Args:
         request: Batch completion request with list of habits to complete
+        background_tasks: Runs the Telegram notification after the response
         current_user: Currently authenticated user
 
     Returns:
@@ -587,6 +624,8 @@ async def batch_complete_habits(
 
     results = []
     errors = []
+    to_notify: list[ApiCompletion] = []
+    today = get_user_today(current_user.timezone or "UTC")
 
     for item in request.completions:
         try:
@@ -616,6 +655,11 @@ async def batch_complete_habits(
                     user_timezone=current_user.timezone or "UTC",
                 )
             )
+
+            # Only collected here: the habit is already saved, so nothing that could
+            # fail for the message's sake may run inside this try.
+            if habit.notify_on_api_completion:
+                to_notify.append(ApiCompletion(result, _past_date(item.target_date, today)))
 
             # Build response
             reward_response = None
@@ -661,6 +705,9 @@ async def batch_complete_habits(
             error_msg = str(e)
             logger.warning("Batch completion error for user %s on habit %s: %s", current_user.id, item.habit_id, error_msg)
             errors.append(BatchCompletionError(habit_id=item.habit_id, error=error_msg))
+
+    if to_notify:
+        _schedule_notification(background_tasks, current_user, to_notify)
 
     logger.info(
         "Batch complete finished for user %s: %d success, %d errors",

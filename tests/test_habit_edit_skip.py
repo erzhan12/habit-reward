@@ -1,7 +1,8 @@
 """Unit tests for habit edit skip functionality.
 
 Note: Category step has been removed from the Telegram edit flow (Feature 0024).
-The flow now goes: name -> weight -> grace_days -> exempt_days -> confirmation.
+The flow now goes: name -> weight -> grace_days -> exempt_days -> API notification
+-> confirmation (issue #184).
 """
 
 from unittest.mock import AsyncMock, Mock, patch
@@ -10,10 +11,11 @@ import pytest
 from telegram import CallbackQuery, Update
 
 from src.bot.handlers.habit_management_handler import (
-    AWAITING_EDIT_CONFIRMATION,
+    AWAITING_EDIT_API_NOTIFY,
     AWAITING_EDIT_EXEMPT_DAYS,
     AWAITING_EDIT_GRACE_DAYS,
     AWAITING_EDIT_WEIGHT,
+    habit_edit_api_notify_selected,
     habit_edit_exempt_days_skip,
     habit_edit_grace_days_skip,
     habit_edit_name_skip,
@@ -196,18 +198,18 @@ class TestHabitEditExemptDaysSkip:
 
     @pytest.mark.asyncio
     @patch('src.bot.handlers.habit_management_handler.get_message_language_async')
-    @patch('src.bot.handlers.habit_management_handler.build_habit_confirmation_keyboard')
+    @patch('src.bot.handlers.habit_management_handler.build_api_notify_keyboard')
     @patch('src.bot.handlers.habit_management_handler.msg')
     async def test_habit_edit_exempt_days_skip_preserves_old_exempt_days(
         self, mock_msg, mock_build_keyboard, mock_get_lang,
         mock_update_with_callback, mock_context, mock_habit_data, language
     ):
         """
-        TC5: Skipping exempt days edit preserves old exempt days and advances to confirmation.
+        TC5: Skipping exempt days edit preserves old exempt days and advances to the API notification step.
         
         Given: User clicks Skip on exempt days selection
         When: habit_edit_exempt_days_skip() is called
-        Then: new_habit_exempt_days = old_habit_exempt_days, state advances to AWAITING_EDIT_CONFIRMATION
+        Then: new_habit_exempt_days = old_habit_exempt_days, state advances to AWAITING_EDIT_API_NOTIFY
         """
         # Setup
         mock_context.user_data = mock_habit_data.copy()
@@ -220,7 +222,7 @@ class TestHabitEditExemptDaysSkip:
         result = await habit_edit_exempt_days_skip(mock_update_with_callback, mock_context)
         
         # Assert
-        assert result == AWAITING_EDIT_CONFIRMATION
+        assert result == AWAITING_EDIT_API_NOTIFY
         assert mock_context.user_data['new_habit_exempt_days'] == [6, 7]
         mock_build_keyboard.assert_called_once_with(language=language)
 
@@ -248,7 +250,7 @@ class TestSkipAllFields:
         Then: All new_habit_* values match old_habit_* values
 
         Note: Category step removed in Feature 0024 - flow is now:
-        name -> weight -> grace_days -> exempt_days -> confirmation
+        name -> weight -> grace_days -> exempt_days -> API notification -> confirmation
         """
         # Setup
         mock_context.user_data = mock_habit_data.copy()
@@ -265,12 +267,15 @@ class TestSkipAllFields:
         await habit_edit_weight_skip(mock_update_with_callback, mock_context)
         await habit_edit_grace_days_skip(mock_update_with_callback, mock_context)
         await habit_edit_exempt_days_skip(mock_update_with_callback, mock_context)
+        mock_update_with_callback.callback_query.data = 'skip_api_notify'
+        await habit_edit_api_notify_selected(mock_update_with_callback, mock_context)
 
         # Assert: All values preserved (no category)
         assert mock_context.user_data['new_habit_name'] == mock_context.user_data['old_habit_name']
         assert mock_context.user_data['new_habit_weight'] == mock_context.user_data['old_habit_weight']
         assert mock_context.user_data['new_habit_grace_days'] == mock_context.user_data['old_habit_grace_days']
         assert mock_context.user_data['new_habit_exempt_days'] == mock_context.user_data['old_habit_exempt_days']
+        assert 'new_habit_api_notify' not in mock_context.user_data
 
 
 class TestSkipMixedWithChanges:

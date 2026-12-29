@@ -1,5 +1,6 @@
 """Menu handlers for the unified start menu and submenus."""
 
+import html
 import logging
 
 from telegram import Update
@@ -886,7 +887,7 @@ async def menu_backdate_confirm_callback(update: Update, context: ContextTypes.D
 
         date_display = target_date.strftime("%d %b %Y")  # Format: 09 Dec 2025
         message = format_habit_completion_message(result, lang)
-        message = msg('SUCCESS_BACKDATE_COMPLETED', lang, habit_name=habit_name, date=date_display) + "\n\n" + message
+        message = msg('SUCCESS_BACKDATE_COMPLETED', lang, habit_name=html.escape(habit_name), date=date_display) + "\n\n" + message
 
         logger.info(f"✅ Habit '{habit_name}' backdated to {target_date}. Streak: {result.streak_count}")
         await query.edit_message_text(

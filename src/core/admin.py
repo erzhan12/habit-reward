@@ -88,8 +88,10 @@ class UserAdmin(BaseUserAdmin):
 class HabitAdmin(admin.ModelAdmin):
     """Admin interface for Habit model."""
 
-    list_display = ['name', 'user', 'weight', 'category', 'active', 'freeze_count', 'created_at']
-    list_filter = ['active', 'category', 'created_at', 'user']
+    list_display = [
+        'name', 'user', 'weight', 'category', 'active', 'notify_on_api_completion', 'freeze_count', 'created_at'
+    ]
+    list_filter = ['active', 'notify_on_api_completion', 'category', 'created_at', 'user']
     search_fields = ['name', 'category', 'user__name', 'user__telegram_id']
     # freeze_count changes only through the Grant/Remove actions (habit row locked).
     readonly_fields = ['id', 'freeze_count', 'created_at', 'updated_at']
@@ -99,7 +101,10 @@ class HabitAdmin(admin.ModelAdmin):
 
     fieldsets = (
         ('Habit Information', {
-            'fields': ('id', 'user', 'name', 'weight', 'category', 'active', 'freeze_count')
+            'fields': (
+                'id', 'user', 'name', 'weight', 'category', 'active',
+                'notify_on_api_completion', 'freeze_count',
+            )
         }),
         ('Timestamps', {
             'fields': ('created_at', 'updated_at'),
