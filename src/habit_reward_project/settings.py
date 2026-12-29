@@ -288,6 +288,9 @@ REWARD_CHANCE_CAP = 50.0
 FREEZE_DROP_CHANCE = 10.0          # percent
 MAX_FREEZES_PER_HABIT = 1          # also enforced by habit_freeze_count_range
 FREEZE_JOB_INTERVAL_SECONDS = 900  # periodic burn job (bot JobQueue)
+# "Marked through the API" messages (issue #187). Telegram allows deletion for 48 hours.
+API_NOTICE_LIFETIME_HOURS = 24
+MESSAGE_DELETION_INTERVAL_SECONDS = 900
 PROGRESS_BAR_LENGTH = env.int('PROGRESS_BAR_LENGTH', default=10)
 RECENT_LOGS_LIMIT = env.int('RECENT_LOGS_LIMIT', default=10)
 NO_REWARD_PROBABILITY_PERCENT = env.float('NO_REWARD_PROBABILITY_PERCENT', default=50.0)

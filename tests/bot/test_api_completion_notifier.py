@@ -3,10 +3,11 @@
 import logging
 import subprocess
 import sys
-from datetime import date
+from datetime import date, timedelta
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
+from django.utils import timezone
 from telegram.error import InvalidToken, TimedOut
 
 from src.bot.api_completion_notifier import (
@@ -16,6 +17,7 @@ from src.bot.api_completion_notifier import (
     notify_api_completions,
 )
 from src.bot.messages import msg
+from src.core.models import TelegramMessageDeletion
 from src.models.habit_completion_result import HabitCompletionResult
 
 
@@ -56,12 +58,15 @@ async def test_sends_html_to_user():
     bot = MagicMock()
     bot.__aenter__ = AsyncMock(return_value=bot)
     bot.__aexit__ = AsyncMock(return_value=None)
-    bot.send_message = AsyncMock()
+    bot.send_message = AsyncMock(return_value=MagicMock(message_id=501))
     with patch("telegram.Bot", return_value=bot):
         await notify_api_completions("42", "en", [_completion()])
     bot.send_message.assert_awaited_once()
     assert bot.send_message.await_args.kwargs["chat_id"] == "42"
     assert bot.send_message.await_args.kwargs["parse_mode"] == "HTML"
+    row = await TelegramMessageDeletion.objects.aget()
+    assert (row.chat_id, row.message_id) == ("42", 501)
+    assert abs(row.delete_after - timezone.now() - timedelta(hours=24)) < timedelta(minutes=1)
 
 
 @pytest.mark.asyncio
@@ -79,12 +84,14 @@ async def test_failure_after_the_first_part_is_only_logged(caplog):
     bot = MagicMock()
     bot.__aenter__ = AsyncMock(return_value=bot)
     bot.__aexit__ = AsyncMock(return_value=None)
-    bot.send_message = AsyncMock(side_effect=[None, TimedOut()])
+    bot.send_message = AsyncMock(side_effect=[MagicMock(message_id=501), TimedOut()])
     names = [f"Habit {i:03d} " + "x" * 80 for i in range(60)]
     with patch("telegram.Bot", return_value=bot), caplog.at_level(logging.WARNING):
         await notify_api_completions("42", "en", [_completion(name) for name in names])
     assert bot.send_message.await_count == 2
     assert "TimedOut" in caplog.text
+    # The part that did arrive is still deleted later.
+    assert await TelegramMessageDeletion.objects.acount() == 1
 
 
 def test_importing_asgi_does_not_load_telegram():
