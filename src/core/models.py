@@ -916,3 +916,21 @@ class APIKey(models.Model):
 
     def __str__(self):
         return f"APIKey '{self.name}' for {self.user.name}"
+
+
+class TelegramMessageDeletion(models.Model):
+    """A bot message to delete later (issue #187); the row goes away with the message."""
+
+    chat_id = models.CharField(max_length=50, help_text="Telegram chat ID")
+    message_id = models.BigIntegerField(help_text="Telegram message ID")
+    delete_after = models.DateTimeField(db_index=True, help_text="When to delete the message")
+    expires_at = models.DateTimeField(
+        help_text="Telegram refuses deletion after this time, so stop trying"
+    )
+
+    class Meta:
+        db_table = 'telegram_message_deletions'
+        ordering = ['delete_after']
+
+    def __str__(self):
+        return f"Message {self.message_id} in chat {self.chat_id}"

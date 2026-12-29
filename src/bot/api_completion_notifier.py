@@ -1,7 +1,8 @@
 """Telegram message about habits completed through the REST API (issue #184).
 
 Runs as a FastAPI background task after the response, so nothing here may raise:
-the completion is already saved, and a lost message is only logged.
+the completion is already saved, and a lost message is only logged. The message is
+deleted after ``API_NOTICE_LIFETIME_HOURS`` (issue #187).
 """
 
 from __future__ import annotations
@@ -9,11 +10,12 @@ from __future__ import annotations
 import html
 import logging
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, timedelta
 
 from django.conf import settings
 
 from src.bot.formatters import format_habit_completion_message
+from src.bot.message_deletion import create_bot, schedule_deletion
 from src.bot.messages import msg
 from src.models.habit_completion_result import HabitCompletionResult
 
@@ -57,17 +59,11 @@ def build_messages(completions: list[ApiCompletion], language: str) -> list[str]
 
 
 async def _send(chat_id: str, texts: list[str]) -> None:
-    # Imported here: the API must not load python-telegram-bot at startup (issue #179).
-    from telegram import Bot
-    from telegram.request import HTTPXRequest
-
-    request = HTTPXRequest(
-        connect_timeout=getattr(settings, "TELEGRAM_CONNECT_TIMEOUT", 10.0),
-        read_timeout=getattr(settings, "TELEGRAM_READ_TIMEOUT", 15.0),
-    )
-    async with Bot(token=settings.TELEGRAM_BOT_TOKEN, request=request) as bot:
+    lifetime = timedelta(hours=settings.API_NOTICE_LIFETIME_HOURS)
+    async with create_bot() as bot:
         for text in texts:
-            await bot.send_message(chat_id=chat_id, text=text, parse_mode="HTML")
+            sent = await bot.send_message(chat_id=chat_id, text=text, parse_mode="HTML")
+            await schedule_deletion(chat_id, sent.message_id, lifetime)
 
 
 async def notify_api_completions(

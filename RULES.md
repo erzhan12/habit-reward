@@ -282,7 +282,7 @@ Cached 5 min per user (`streaks:v3:<user_id>`, `StreakState` dicts from `get_str
 
 **Bot UI Flow**: name → weight → grace days (0-3) → exempt days (None/Weekends) → confirm. Editing adds an API notification step (Yes/No/Skip) before confirm.
 
-**API Completion Notice** (issue #184): `POST /v1/habits/{id}/complete` and `/batch-complete` send one Telegram message per request, after the response, about the completed habits with `notify_on_api_completion` on (`src/bot/api_completion_notifier.py`). Bot and web completions send nothing. Best effort: failures are only logged.
+**API Completion Notice** (issue #184): `POST /v1/habits/{id}/complete` and `/batch-complete` send one Telegram message per request, after the response, about the completed habits with `notify_on_api_completion` on (`src/bot/api_completion_notifier.py`). Bot and web completions send nothing. Best effort: failures are only logged. The message is deleted after 24 hours (issue #187): due times are rows in `telegram_message_deletions`, handled by the loop in `src/bot/message_deletion.py` that the FastAPI lifespan starts.
 
 ## Import Pattern
 

@@ -1,7 +1,8 @@
 """FastAPI application factory and configuration."""
 
+import asyncio
 import logging
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -18,6 +19,7 @@ from src.api.v1.routers import (
     streaks,
     users,
 )
+from src.bot.message_deletion import run_deletion_loop
 from src.realtime.websocket import router as ws_router
 
 logger = logging.getLogger(__name__)
@@ -28,8 +30,12 @@ async def lifespan(app: FastAPI):
     """Application lifespan handler for startup/shutdown events."""
     # Startup
     logger.info("Starting Habit Reward API")
+    deletion_task = asyncio.create_task(run_deletion_loop())
     yield
     # Shutdown
+    deletion_task.cancel()
+    with suppress(asyncio.CancelledError):
+        await deletion_task
     logger.info("Shutting down Habit Reward API")
 
 

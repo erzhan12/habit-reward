@@ -5,7 +5,7 @@ as the Airtable repositories, allowing services to work without changes.
 """
 
 import logging
-from datetime import date
+from datetime import date, datetime
 from decimal import Decimal
 from typing import Any
 
@@ -22,6 +22,7 @@ from src.core.models import (
     LoginTokenIpBinding,
     Reward,
     RewardProgress,
+    TelegramMessageDeletion,
     User,
     WebLoginRequest,
 )
@@ -1907,6 +1908,31 @@ class WebLoginRequestRepository:
         return deleted
 
 
+class TelegramMessageDeletionRepository:
+    """Bot messages waiting to be deleted (issue #187)."""
+
+    async def create(
+        self, chat_id: str, message_id: int, delete_after: datetime, expires_at: datetime
+    ) -> TelegramMessageDeletion:
+        """Schedule one message."""
+        return await sync_to_async(TelegramMessageDeletion.objects.create)(
+            chat_id=str(chat_id), message_id=message_id, delete_after=delete_after, expires_at=expires_at
+        )
+
+    async def get_due(self, now: datetime) -> list[TelegramMessageDeletion]:
+        """Messages whose time has come, oldest first."""
+        return await sync_to_async(list)(TelegramMessageDeletion.objects.filter(delete_after__lte=now))
+
+    async def delete(self, pk: int) -> None:
+        """Forget one message."""
+        await sync_to_async(TelegramMessageDeletion.objects.filter(pk=pk).delete)()
+
+    async def delete_expired(self, now: datetime) -> int:
+        """Forget messages Telegram no longer lets the bot delete; returns how many."""
+        deleted, _ = await sync_to_async(TelegramMessageDeletion.objects.filter(expires_at__lte=now).delete)()
+        return deleted
+
+
 # Global repository instances (for backward compatibility with Airtable pattern)
 user_repository = UserRepository()
 habit_repository = HabitRepository()
@@ -1917,3 +1943,4 @@ habit_freeze_event_repository = HabitFreezeEventRepository()
 auth_code_repository = AuthCodeRepository()
 api_key_repository = APIKeyRepository()
 web_login_request_repository = WebLoginRequestRepository()
+telegram_message_deletion_repository = TelegramMessageDeletionRepository()
