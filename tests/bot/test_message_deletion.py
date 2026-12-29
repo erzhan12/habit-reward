@@ -63,16 +63,24 @@ async def test_permanent_failure_is_forgotten_and_others_continue(bot, error):
 
 
 @pytest.mark.asyncio
-async def test_temporary_failure_is_retried(bot):
-    await _row(1)
-    bot.delete_message.side_effect = TimedOut()
-    with pytest.raises(TimedOut):
-        await delete_due_messages()
+async def test_temporary_failure_is_retried_and_does_not_block_others(bot):
+    await _row(1, due_hours_ago=0.2)
+    await _row(2)
+    bot.delete_message.side_effect = [TimedOut(), True]
+    await delete_due_messages()
     assert await _left() == [1]
 
     bot.delete_message.side_effect = None
     await delete_due_messages()
     assert await _left() == []
+
+
+@pytest.mark.asyncio
+async def test_no_bot_is_created_when_nothing_is_due():
+    await _row(1, due_hours_ago=-1)
+    with patch.object(message_deletion, "create_bot") as create_bot:
+        await delete_due_messages()
+    create_bot.assert_not_called()
 
 
 @pytest.mark.asyncio

@@ -55,7 +55,7 @@ async def schedule_deletion(chat_id: str, message_id: int, after: timedelta) -> 
 
 
 async def delete_due_messages() -> None:
-    """Delete every due message; a temporary failure leaves the rest for the next run."""
+    """Delete every due message; one that fails temporarily stays for the next run."""
     repo = telegram_message_deletion_repository
     now = timezone.now()
     expired = await maybe_await(repo.delete_expired(now))
@@ -65,7 +65,7 @@ async def delete_due_messages() -> None:
     if not due:
         return
 
-    from telegram.error import BadRequest, Forbidden
+    from telegram.error import BadRequest, Forbidden, TelegramError
 
     async with create_bot() as bot:
         for row in due:
@@ -74,6 +74,12 @@ async def delete_due_messages() -> None:
             except (BadRequest, Forbidden) as exc:
                 # Already deleted by the user, or the bot is blocked: retrying cannot help.
                 logger.info("Message %s in chat %s not deleted: %s", row.message_id, row.chat_id, exc)
+            except TelegramError as exc:
+                logger.warning(
+                    "Deleting message %s in chat %s failed, will retry: %s",
+                    row.message_id, row.chat_id, type(exc).__name__,
+                )
+                continue
             await maybe_await(repo.delete(row.pk))
 
 
