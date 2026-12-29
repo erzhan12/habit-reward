@@ -91,6 +91,15 @@ async def test_answer_is_summarized_and_saved(update, context, data, summary, sa
         assert updates["notify_on_api_completion"] is saved
 
 
+@pytest.mark.parametrize("days, lang, label", [
+    ([], "en", "None"), (None, "en", "None"), ([7, 6], "en", "Weekends (Sat/Sun)"),
+    ([4, 2], "en", "Tue, Thu"), ([1, 7], "ru", "Пн, Вс"), ([1, 7], "kk", "Дс, Жк"),
+    ([0, 3, 9], "en", "0, Wed, 9"),  # unvalidated values from a direct DB write
+])
+def test_exempt_days_label(days, lang, label):
+    assert h._exempt_days_label(days, lang) == label
+
+
 def test_step_buttons_reach_only_the_edit_flow():
     from src.bot.handlers.menu_handler import get_menu_handlers
     from src.bot.keyboards import build_api_notify_keyboard

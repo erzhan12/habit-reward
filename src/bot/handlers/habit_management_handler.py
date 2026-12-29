@@ -63,6 +63,17 @@ AWAITING_REMOVE_CONFIRMATION = 21
 # /add_habit CONVERSATION HANDLER
 # ============================================================================
 
+def _exempt_days_label(days: list[int] | None, lang: str) -> str:
+    """Exempt weekdays as shown in the add and edit summaries."""
+    if not days:
+        return msg('BUTTON_EXEMPT_NONE', lang)
+    if sorted(days) == [6, 7]:
+        return msg('BUTTON_EXEMPT_WEEKENDS', lang)
+    names = msg('SHORT_WEEKDAYS', lang).split()
+    # Only the bot and API validate 1-7; show anything else as stored.
+    return ", ".join(names[d - 1] if 1 <= d <= 7 else str(d) for d in sorted(days))
+
+
 async def add_habit_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
     """Entry point for /add_habit and /new_habit commands."""
     telegram_id = str(update.effective_user.id)
@@ -432,9 +443,7 @@ async def habit_exempt_days_text_received(update: Update, context: ContextTypes.
         context.user_data['habit_exempt_days'] = unique_days
         
         # Create display string (e.g., "Tue, Thu")
-        day_names = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
-        display_names = [day_names[d-1] for d in unique_days]
-        display_str = ", ".join(display_names)
+        display_str = _exempt_days_label(unique_days, lang)
         context.user_data['habit_exempt_days_display'] = display_str
 
         logger.info(f"✅ Stored custom exempt days: {unique_days} ({display_str})")
@@ -1065,16 +1074,6 @@ async def habit_edit_grace_days_selected(update: Update, context: ContextTypes.D
     logger.info(f"📤 Sent exempt days selection keyboard to {telegram_id}")
 
     return AWAITING_EDIT_EXEMPT_DAYS
-
-
-def _exempt_days_label(days: list[int] | None, lang: str) -> str:
-    """Exempt weekdays as shown in the edit summary."""
-    if not days:
-        return msg('BUTTON_EXEMPT_NONE', lang)
-    if sorted(days) == [6, 7]:
-        return msg('BUTTON_EXEMPT_WEEKENDS', lang)
-    day_names = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
-    return ", ".join(day_names[d - 1] for d in sorted(days))
 
 
 def _notify_label(enabled: bool | None, lang: str) -> str:

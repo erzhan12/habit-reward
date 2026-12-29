@@ -7,7 +7,7 @@ from datetime import date
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
-from telegram.error import InvalidToken
+from telegram.error import InvalidToken, TimedOut
 
 from src.bot.api_completion_notifier import (
     TELEGRAM_MESSAGE_LIMIT,
@@ -72,6 +72,19 @@ async def test_failure_is_logged_without_the_bot_token(caplog):
             await notify_api_completions("42", "en", [_completion()])
     assert "InvalidToken" in caplog.text
     assert "SECRET" not in caplog.text
+
+
+@pytest.mark.asyncio
+async def test_failure_after_the_first_part_is_only_logged(caplog):
+    bot = MagicMock()
+    bot.__aenter__ = AsyncMock(return_value=bot)
+    bot.__aexit__ = AsyncMock(return_value=None)
+    bot.send_message = AsyncMock(side_effect=[None, TimedOut()])
+    names = [f"Habit {i:03d} " + "x" * 80 for i in range(60)]
+    with patch("telegram.Bot", return_value=bot), caplog.at_level(logging.WARNING):
+        await notify_api_completions("42", "en", [_completion(name) for name in names])
+    assert bot.send_message.await_count == 2
+    assert "TimedOut" in caplog.text
 
 
 def test_importing_asgi_does_not_load_telegram():

@@ -99,6 +99,8 @@ class Messages:
     BUTTON_NO = "❌ No"
     BUTTON_EXEMPT_NONE = "None"
     BUTTON_EXEMPT_WEEKENDS = "Weekends (Sat/Sun)"
+    # Space-separated, Monday first (ISO weekday 1-7)
+    SHORT_WEEKDAYS = "Mon Tue Wed Thu Fri Sat Sun"
 
     # Welcome/Help Messages
     HELP_START_MESSAGE = """🎯 <b>Welcome to Habit Reward System!</b>
@@ -430,6 +432,7 @@ Use this key in your app with the header:
             'BUTTON_NO': "❌ Нет",
             'BUTTON_EXEMPT_NONE': "Нет",
             'BUTTON_EXEMPT_WEEKENDS': "Выходные (Сб/Вс)",
+            'SHORT_WEEKDAYS': "Пн Вт Ср Чт Пт Сб Вс",
 
             # Welcome/Help Messages
             'HELP_START_MESSAGE': """🎯 <b>Добро пожаловать в систему наград за привычки!</b>
@@ -759,6 +762,7 @@ Use this key in your app with the header:
             'BUTTON_NO': "❌ Жоқ",
             'BUTTON_EXEMPT_NONE': "Жоқ",
             'BUTTON_EXEMPT_WEEKENDS': "Демалыс (Сн/Жк)",
+            'SHORT_WEEKDAYS': "Дс Сс Ср Бс Жм Сн Жк",
 
             # Welcome/Help Messages
             'HELP_START_MESSAGE': """🎯 <b>Әдеттер үшін сыйлықтар жүйесіне қош келдіңіз!</b>
