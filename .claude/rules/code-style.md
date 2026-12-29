@@ -3,7 +3,7 @@
 ## Workflow
 1. Plan first — describe approach and wait for approval
 2. If >3 files affected, break into smaller tasks
-3. Track work in `tasks/todo.md` as checkable items
+3. Track work in GitHub Issues (see "Task tracking" in `AGENTS.md`)
 4. After writing code, list what could break and suggest tests
 5. Bug fixes start with a reproducing test
 

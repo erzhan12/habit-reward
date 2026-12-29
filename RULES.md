@@ -105,7 +105,7 @@ The web UI supports 11 theme personalities with full layout/interaction/animatio
 
 ## User Validation Pattern
 
-**CRITICAL**: All Telegram bot command handlers MUST validate user exists and is active before processing.
+All Telegram bot command handlers MUST validate user exists and is active before processing.
 
 ```python
 telegram_id = str(update.effective_user.id)
@@ -120,7 +120,7 @@ if not user.is_active:
 
 ## Django Initialization for Entry Points
 
-**CRITICAL**: Any entry point that imports from `src.core.repositories` or `src.core.models` MUST configure Django first. Without this: `django.core.exceptions.ImproperlyConfigured`.
+Any entry point that imports from `src.core.repositories` or `src.core.models` MUST configure Django first. Without this: `django.core.exceptions.ImproperlyConfigured`.
 
 ```python
 """Entry point script."""
@@ -135,7 +135,7 @@ django.setup()
 
 ## Message Management & Multi-lingual Support
 
-**CRITICAL**: All user-facing strings MUST use `msg()` from `src/bot/messages.py`. Never hardcode strings. Supported languages: `en`, `ru`, `kk`.
+All user-facing strings MUST use `msg()` from `src/bot/messages.py`. Never hardcode strings. Supported languages: `en`, `ru`, `kk`.
 
 ```python
 from src.bot.messages import msg
@@ -149,15 +149,15 @@ await update.message.reply_text(msg('ERROR_REWARD_NOT_FOUND', lang, reward_name=
 
 ### Telegram Message Formatting
 
-**CRITICAL**: Always use HTML formatting with `parse_mode="HTML"`. Never use Markdown. Escape: `<` → `&lt;`, `>` → `&gt;`, `&` → `&amp;`.
+Always use HTML formatting with `parse_mode="HTML"`. Never use Markdown. Escape: `<` → `&lt;`, `>` → `&gt;`, `&` → `&amp;`.
 
 ### Date Formatting Standard
 
-**CRITICAL**: All user-facing dates: `"%d %b %Y"` → "09 Dec 2025". Concise, international, unambiguous.
+User-facing dates: `"%d %b %Y"` → "09 Dec 2025". Concise, international, unambiguous. Exception: streak-freeze strings use `DD.MM` in the bot (`format_short_date`) and `17 Nov` on the web.
 
 ## ConversationHandler Pattern Matching
 
-**CRITICAL**: `CallbackQueryHandler` patterns are evaluated in list order — **first match wins**.
+`CallbackQueryHandler` patterns are evaluated in list order — **first match wins**.
 
 **Pitfall** (Feature 0029): If patterns share prefixes, the generic pattern matches before the specific one. E.g., `^claim_reward_` matches `"claim_reward_back"` before `^claim_reward_back$` is reached, causing "Reward progress not found" error.
 
@@ -180,7 +180,7 @@ Always write tests to verify callback routing when patterns share prefixes.
 
 ## Logging Pattern
 
-**CRITICAL**: All handlers MUST include info-level logging. Use `logger = logging.getLogger(__name__)`.
+All handlers MUST include info-level logging. Use `logger = logging.getLogger(__name__)`.
 
 **Emoji Legend** (use consistently):
 - 📨 Incoming message | 🖱️ Callback/click | ✏️ Text input | 🎯 Selection
@@ -211,7 +211,7 @@ Repository methods use `sync_to_async` to bridge sync Django ORM with async hand
 
 ### Django Model Instantiation
 
-**CRITICAL**: Pass dicts to repository `create()`, never instantiate Django models directly in services.
+Pass dicts to repository `create()`, never instantiate Django models directly in services.
 
 **Auto-set fields** (never pass to create): `auto_now_add` timestamps, `auto_now` updated_at, `date_joined`, fields with defaults.
 
@@ -226,7 +226,7 @@ Always `select_related('reward')` when querying RewardProgress.
 
 ### Async-Safe ForeignKey Access
 
-**CRITICAL**: Model methods MUST NOT trigger sync DB queries in async contexts (`SynchronousOnlyOperation`).
+Model methods MUST NOT trigger sync DB queries in async contexts (`SynchronousOnlyOperation`).
 
 **Solution**: Cache FK values in repositories after `select_related()`, then model methods use `_cached_*` attributes:
 
@@ -249,7 +249,7 @@ Business logic in `src/services/`: `habit_service.py`, `streak_service.py`, `rew
 
 ### Multi-User Service Pattern
 
-**CRITICAL**: Service methods require `user_id`. Always: get user → pass `user.id` to service methods.
+Service methods require `user_id`. Always: get user → pass `user.id` to service methods.
 
 ```python
 user = await maybe_await(user_repository.get_by_telegram_id(telegram_id))
@@ -258,7 +258,7 @@ habits = await maybe_await(habit_service.get_all_active_habits(user.id))
 
 ### NLP Service Optional Pattern
 
-NLP gracefully degrades when `LLM_API_KEY` not configured — returns empty lists.
+NLP is off by default. It needs `NLP_ENABLED=True`, `LLM_PROVIDER=openai` (the only provider implemented) and `LLM_API_KEY`; otherwise `classify_habit_from_text()` returns an empty list. `deployment/docker/docker-compose.yml` does not pass `NLP_ENABLED`, so it is off in production.
 
 ### Streak Service Pattern
 
@@ -290,11 +290,11 @@ Always use singleton instances: `from src.core.repositories import user_reposito
 
 ## Django Transactions
 
-**CRITICAL**: Use `transaction.atomic()` for multi-table operations. Wrap in `sync_to_async` for async contexts.
+Use `transaction.atomic()` for multi-table operations. Wrap in `sync_to_async` for async contexts.
 
 ### Habit Completion Transaction
 
-**CRITICAL**: Wrap both reward progress updates AND habit log creation atomically. Without this: orphaned progress entries.
+Wrap both reward progress updates AND habit log creation atomically. Without this: orphaned progress entries.
 
 ### Reward Progress Validation
 
@@ -302,11 +302,11 @@ Always use singleton instances: `from src.core.repositories import user_reposito
 
 ## Code Quality & Linting
 
-**CRITICAL**: Before committing: run tests → self-review → fix → re-run → repeat until clean.
+Before committing: run tests → self-review → fix → re-run → repeat until clean.
 
 ```bash
-uv run ruff check src/        # Check
-uv run ruff check src/ --fix   # Auto-fix
+uv run ruff check src/ tests/        # Check (same scope as CI)
+uv run ruff check src/ tests/ --fix  # Auto-fix
 ```
 
 **Pitfall**: Background agents copy-paste full import blocks — always review for unused imports.
@@ -328,7 +328,7 @@ uv run pytest tests/ -v -m "not local_only"  # CI mode
 
 ## Unified Reward System
 
-**CRITICAL**: All rewards are cumulative. `pieces_required=1` for instant, `>1` for multi-piece.
+All rewards are cumulative. `pieces_required=1` for instant, `>1` for multi-piece.
 
 **3-State Workflow** (computed by `get_status()`, never set manually):
 1. **Pending**: `pieces_earned < pieces_required`
@@ -397,7 +397,7 @@ Add `'id'` to `readonly_fields` and first fieldset in `src/core/admin.py`.
 
 ### Custom Actions
 
-**CRITICAL**: Admin runs in WSGI (sync). Never use `asyncio.run()` or async services — causes `RuntimeError: CurrentThreadExecutor`. Use pure Django ORM instead.
+Admin runs in WSGI (sync). Never use `asyncio.run()` or async services — causes `RuntimeError: CurrentThreadExecutor`. Use pure Django ORM instead.
 
 **Consistency**: Admin actions mirroring bot functionality must use same event types, fields, and audit logging. Always use enum constants (`BotAuditLog.EventType.HABIT_REVERTED`), never strings (typos → NULL).
 
@@ -410,7 +410,7 @@ Add `'id'` to `readonly_fields` and first fieldset in `src/core/admin.py`.
 
 ## HabitLog Ordering
 
-**CRITICAL**: Always order by `last_completed_date DESC`, never `timestamp DESC`. Backdated entries have newer timestamps but older completion dates — wrong ordering breaks streak display.
+Always order by `last_completed_date DESC`, never `timestamp DESC`. Backdated entries have newer timestamps but older completion dates — wrong ordering breaks streak display.
 
 ```python
 # ✅ Good
@@ -451,16 +451,16 @@ Users can log habits for past dates (up to 7 days back).
 
 ### In-Memory Object Sync After DB Update in Loops
 
-**CRITICAL**: After DB update in a loop, sync the in-memory object too — otherwise subsequent iterations use stale values:
+After DB update in a loop, sync the in-memory object too — otherwise subsequent iterations use stale values:
 ```python
 await maybe_await(self.habit_log_repo.update(log.id, {"streak_count": new_streak}))
 log.streak_count = new_streak  # ← sync the object
 ```
-Affects: `recalculate_streaks_after_backdate()` in `src/services/habit_service.py`.
+Affects: `_reconcile_sync()` in `src/services/habit_service.py`.
 
-### Known Limitations
+### Streak Recalculation
 
-Backdating does NOT recalculate streak counts for existing future logs. Intentional — avoids expensive cascading updates. Current streak display via `get_current_streak()` is still correct.
+Backdating recalculates the stored `streak_count` of every later log of that habit and reconciles its freezes, in the same transaction (`_reconcile_sync()`).
 
 ## REST API (Feature 0022)
 
@@ -479,30 +479,28 @@ uvicorn asgi:app --reload --port 8000
 
 ### JWT Authentication
 
-Login → `access_token` (15min) + `refresh_token` (7d). Use `Authorization: Bearer <token>`. Refresh with `POST /v1/auth/refresh`. Logout doesn't blacklist tokens (TODO: Redis).
+`POST /v1/auth/request-code` sends a code to Telegram; `POST /v1/auth/verify-code` returns `access_token` (15min) + `refresh_token` (7d). `POST /v1/auth/login` is disabled (410). Use `Authorization: Bearer <token>`. Refresh with `POST /v1/auth/refresh`. Logout doesn't blacklist tokens (TODO: Redis).
 
 **Dependency**: `current_user: Annotated[User, Depends(get_current_active_user)]`
 
-### Endpoints (27 total)
+### Endpoints
 
-- **Auth** `/v1/auth`: login, refresh, logout
+- **Auth** `/v1/auth`: request-code, verify-code, refresh, logout
 - **Users** `/v1/users`: me, update, settings
 - **Habits** `/v1/habits`: CRUD, complete, batch-complete
 - **Habit Logs** `/v1/habit-logs`: list, get, revert (DELETE)
-- **Rewards** `/v1/rewards`: CRUD, progress, claim
+- **Rewards** `/v1/rewards`: CRUD, progress, claim, toggle-active
 - **Streaks** `/v1/streaks`: list, detail
+- **Analytics** `/v1/analytics`: completion-rates, rankings, trends
 - **Health**: `/health` (NOT `/v1/health`)
 
 ### Error Responses
 
 Standardized: `{"error": {"code": "ERROR_CODE", "message": "...", "details": {}}}`. Custom exceptions: `UnauthorizedException` (401), `ForbiddenException` (403), `NotFoundException` (404), `ConflictException` (409), `ValidationException` (422).
 
-### Known Critical Issues
+### Known Issues
 
-1. **P0 — Habit Log Revert Bug** (`habit_logs.py:214-218`): Accepts `log_id` but calls service with `habit_id` → reverts wrong log
-2. **P0 — JWT Secret Regenerates** (`config.py:11`): Without `API_SECRET_KEY` env var, new key each restart invalidates all tokens
-3. **P1 — Broken Active Filter** (`habits.py:150-154`): `?active=false` still returns only active (both branches call `get_all_active()`)
-4. **P1 — Inefficient Log Lookup** (`habit_logs.py:150-151`): Fetches 1000 logs to find one by ID (needs `get_by_id()`)
+- Without `API_SECRET_KEY`, `src/api/config.py` generates a new JWT key on each restart and all tokens become invalid (issue #128).
 
 ### Configuration (.env)
 
@@ -544,15 +542,15 @@ If a class sets `filter` / `opacity` / `transform` and another class on the same
 
 **Rate limiting**: All auth endpoints use `django-ratelimit`. Rate configurable via `settings.AUTH_RATE_LIMIT` (default `'10/m'`). Always pair `method=` with `@require_POST`/`@require_GET`. Dashboard actions: `settings.DASHBOARD_ACTION_RATE_LIMIT` (default `'60/m'`), shared `group="dashboard_action"`.
 
-**Anti-enumeration**: Bot-login endpoint MUST NOT leak username existence. Both paths return identical `{token, expires_at}` + 200. Background work (DB write + Telegram send) runs in `_login_executor` (bounded ThreadPoolExecutor). `check_status()` always performs both DB + cache lookups (no short-circuiting) with random jitter (100-500ms, `secrets.SystemRandom()`).
+**Anti-enumeration**: Bot-login endpoint MUST NOT leak username existence. Both paths return identical `{token, expires_at}` + 200. Background work (DB write + Telegram send) runs in `_login_executor` (bounded ThreadPoolExecutor). `check_status()` reads both cache keys in one `cache.get_many()`, falls back to the DB only when both are missing, and adds random jitter on every path (50-200ms by default, `secrets.SystemRandom()`).
 
 **Token replay prevention**: After confirmation, token status transitions `confirmed → used` atomically via `filter(token=..., status='confirmed').update(status='used')`.
 
-**Token flow**: View receives POST → service looks up user (same path for known/unknown) → `secrets.token_urlsafe(32)` → `cache.set("wl_pending:{token}")` → for known users: `_login_executor.submit(DB write + Telegram send)` → return `{token, expires_at}` → frontend polls with additive backoff (2s→5s cap) → bot confirms → next poll returns "confirmed" → `POST /complete/` → session created.
+**Token flow**: View receives POST → service looks up user (same path for known/unknown) → `secrets.token_urlsafe(32)` → `cache.set("wl_pending:{token}")` → for known users: `_login_executor.submit(DB write + Telegram send)` → return `{token, expires_at}` → frontend polls with exponential backoff (2s→30s cap) → bot confirms → next poll returns "confirmed" → `POST /complete/` → session created.
 
-**Frontend polling** (`Login.vue`): Additive backoff via recursive `setTimeout` (NOT `setInterval`). Server's `expires_at` drives client-side expiry (floor 60s, cap 5min). Stops after 5 consecutive network failures.
+**Frontend polling** (`Login.vue`): Exponential backoff (2s, doubling to 30s, plus 0-1s jitter) via recursive `setTimeout` (NOT `setInterval`). Server's `expires_at` drives client-side expiry (floor 60s, cap 5min). Stops after 5 consecutive network failures.
 
-**IP binding**: Tokens bound to originating IP via `LoginTokenIpBinding`. Both status and complete endpoints enforce IP matching. Session also stores `wl_origin_ip:{token}`.
+**IP binding**: Tokens bound to originating IP via `LoginTokenIpBinding`. Both status and complete endpoints enforce IP matching.
 
 **Thread pool**: `ThreadPoolExecutor(max_workers=WEB_LOGIN_THREAD_POOL_SIZE)` with semaphore-based circuit breaker (`_queue_slots`). HTTP 503 when queue full. Named done callback `_release_queue_slot`.
 
@@ -565,14 +563,14 @@ Use repositories with `run_sync_or_async` in sync Django views. In tests, mock `
 ### Other Web Patterns
 
 - **Telegram username recycling**: `update_telegram_username` clears from previous owner before assigning. `/start` always syncs username.
-- **CSRF**: Frontend reads from `<meta name="csrf-token">`, NOT cookies. Do NOT set `CSRF_COOKIE_HTTPONLY=True` (Inertia.js/axios needs cookie).
+- **CSRF**: `Login.vue` reads the token from `<meta name="csrf-token">`; Inertia requests read the `csrftoken` cookie (`frontend/src/main.js`). Do NOT set `CSRF_COOKIE_HTTPONLY=True`: it would break the Inertia requests.
 - **Batch queries**: Use batch queries for per-item aggregates. `get_latest_streak_counts()` uses Django `Subquery` for one-query streak fetch.
 
 ## Web Login Security Patterns
 
 ### Token & Validation
 - `secrets.token_urlsafe(32)` → 43 chars. Validation: `TOKEN_MIN_LENGTH=40`, `TOKEN_MAX_LENGTH=50`.
-- Username regex synced between `src/web/utils/validation.py` and `frontend/src/pages/Login.vue`. Pre-commit hook verifies sync.
+- Username regex synced between `src/web/utils/validation.py` and `frontend/src/pages/Login.vue`. The `Check Pattern Sync` workflow verifies this on PRs; `scripts/check_validation_sync.sh` is an optional local hook.
 - `CheckConstraint` (`user_telegram_username_format`) enforces format at DB level (bypasses `save()`).
 
 ### IP & Proxy
@@ -599,7 +597,7 @@ Use repositories with `run_sync_or_async` in sync Django views. In tests, mock `
 - Token collision: retry with `IntegrityError` catch, write pending cache for new token.
 
 ### Named Constants
-`TOKEN_BYTES=32`, `TOKEN_GENERATION_MAX_RETRIES=3`, `_MIN_FAILED_MARKER_TTL_SECONDS=60`, `_CACHE_FAILURE_THRESHOLD=10`.
+`TOKEN_BYTES=32`, `TOKEN_GENERATION_MAX_RETRIES=3`, `_MIN_FAILED_MARKER_TTL_SECONDS=60`. The cache failure threshold is the `CACHE_FAILURE_THRESHOLD` setting (default 5).
 
 ### Other
 - Temporary vs permanent Telegram errors: only permanent (`InvalidToken`, `Forbidden`) mark request failed.
@@ -679,7 +677,7 @@ select_reward(effective_no_reward_probability = 100 − reward_chance(s))
 
 **Close codes**: `4401` (unauthenticated), `4403` (bad origin), `4429` (connection limit — both per-user and global), `1008` (message rate limit exceeded). Frontend `TERMINAL_CLOSE_CODES` includes `4401`, `4429`, `1008` to prevent reconnect attempts.
 
-**Rate limit configuration**: Connection and message rate limits are configurable via Django settings with defaults: `WEBSOCKET_CONNECTION_RATE_LIMIT=10`, `WEBSOCKET_CONNECTION_RATE_WINDOW=60`, `WEBSOCKET_MESSAGE_RATE_LIMIT=10`, `WEBSOCKET_MESSAGE_RATE_WINDOW=60`. Also documented in `.env.example` along with `TRUST_PROXY_HEADERS`.
+**Rate limit configuration**: Connection and message rate limits are configurable via Django settings with defaults: `WEBSOCKET_CONNECTION_RATE_LIMIT=10`, `WEBSOCKET_CONNECTION_RATE_WINDOW=60`, `WEBSOCKET_MESSAGE_RATE_LIMIT=10`, `WEBSOCKET_MESSAGE_RATE_WINDOW=60`. `settings.py` does not read these or `TRUST_PROXY_HEADERS` from the environment, so the lines in `.env.example` have no effect until it does (client IP behind Caddy: issue #169).
 
 **Multi-process warning**: `_warn_if_multiprocess()` in `websocket.py` logs a warning on startup if `settings.WEB_CONCURRENCY > 1` — in-memory rate limiters are per-process and effective limits multiply by worker count.
 

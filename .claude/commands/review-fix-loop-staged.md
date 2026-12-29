@@ -20,7 +20,7 @@ For each category below, run a parallel subagent that reads the changed files an
 2. **Security** — unsanitized input to shell/DB/HTML, hardcoded secrets, missing auth checks, unsafe deserialization or file paths
 3. **Performance** — N+1 queries, missing temp file cleanup, blocking calls in async code, unbounded fetches
 4. **Testing** — new logic without tests, uncovered edge cases, trivially passing tests
-5. **Documentation** — public API changes without docstring updates, new env vars not in `rules/project.md`
+5. **Documentation** — public API changes without docstring updates, new env vars not in `.claude/rules/project.md`
 
 ### 2b. Classify findings
 
