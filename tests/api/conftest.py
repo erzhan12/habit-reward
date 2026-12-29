@@ -1,7 +1,7 @@
 """Shared fixtures for API tests."""
 
 from datetime import date
-from unittest.mock import MagicMock
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from fastapi.testclient import TestClient
@@ -17,6 +17,13 @@ from src.core.models import (
     RewardProgress,
     User,
 )
+
+
+@pytest.fixture(autouse=True)
+def telegram_send():
+    """No API test may contact Telegram; returns the mock standing in for the send."""
+    with patch("src.bot.api_completion_notifier._send", new_callable=AsyncMock) as send:
+        yield send
 
 
 @pytest.fixture
@@ -61,6 +68,7 @@ def mock_habit(mock_user):
     habit.exempt_weekdays = []
     habit.active = True
     habit.freeze_count = 0
+    habit.notify_on_api_completion = False
     return habit
 
 
@@ -77,6 +85,7 @@ def mock_inactive_habit(mock_user):
     habit.exempt_weekdays = []
     habit.active = False
     habit.freeze_count = 0
+    habit.notify_on_api_completion = False
     return habit
 
 

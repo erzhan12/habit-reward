@@ -621,6 +621,22 @@ def build_habit_confirmation_keyboard(language: str = 'en') -> InlineKeyboardMar
 
 
 
+def build_api_notify_keyboard(language: str = 'en') -> InlineKeyboardMarkup:
+    """Yes/No/Skip/Cancel for the "notify on API completion" edit step.
+
+    Own callback names on purpose: ``habit_*`` is caught by the menu handlers in
+    group 1, and ``confirm_yes`` would let a double tap confirm the next screen.
+    """
+    return InlineKeyboardMarkup([
+        [
+            InlineKeyboardButton(text=msg('BUTTON_YES', language), callback_data="api_notify_yes"),
+            InlineKeyboardButton(text=msg('BUTTON_NO', language), callback_data="api_notify_no"),
+        ],
+        [InlineKeyboardButton(text=msg('BUTTON_SKIP', language), callback_data="skip_api_notify")],
+        [InlineKeyboardButton(text=msg('MENU_CANCEL', language), callback_data="cancel_habit_flow")],
+    ])
+
+
 def build_start_menu_keyboard(language: str = 'en') -> InlineKeyboardMarkup:
     """
     Build inline keyboard for the main start menu.

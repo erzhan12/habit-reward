@@ -1,8 +1,9 @@
 """Handlers for habit management commands: /add_habit, /edit_habit, /remove_habit."""
 
+import html
 import logging
 
-from telegram import Update
+from telegram import InlineKeyboardMarkup, Update
 from telegram.ext import (
     CallbackQueryHandler,
     CommandHandler,
@@ -14,6 +15,7 @@ from telegram.ext import (
 
 from src.bot.formatters import format_service_error
 from src.bot.keyboards import (
+    build_api_notify_keyboard,
     build_cancel_only_keyboard,
     build_exempt_days_keyboard,
     build_grace_days_keyboard,
@@ -52,6 +54,7 @@ AWAITING_EDIT_CATEGORY = 13
 AWAITING_EDIT_GRACE_DAYS = 14
 AWAITING_EDIT_EXEMPT_DAYS = 15
 AWAITING_EDIT_CONFIRMATION = 16
+AWAITING_EDIT_API_NOTIFY = 17
 
 # Conversation states for /remove_habit
 AWAITING_REMOVE_SELECTION = 20
@@ -757,6 +760,7 @@ async def habit_edit_selected(update: Update, context: ContextTypes.DEFAULT_TYPE
     context.user_data['old_habit_weight'] = habit.weight
     context.user_data['old_habit_grace_days'] = habit.allowed_skip_days
     context.user_data['old_habit_exempt_days'] = habit.exempt_weekdays
+    context.user_data['old_habit_api_notify'] = habit.notify_on_api_completion
     logger.info(f"✅ Stored habit info in context for user {telegram_id}")
 
     # Prompt for new name with Skip/Cancel buttons
@@ -1063,6 +1067,45 @@ async def habit_edit_grace_days_selected(update: Update, context: ContextTypes.D
     return AWAITING_EDIT_EXEMPT_DAYS
 
 
+def _exempt_days_label(days: list[int] | None, lang: str) -> str:
+    """Exempt weekdays as shown in the edit summary."""
+    if not days:
+        return msg('BUTTON_EXEMPT_NONE', lang)
+    if sorted(days) == [6, 7]:
+        return msg('BUTTON_EXEMPT_WEEKENDS', lang)
+    day_names = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+    return ", ".join(day_names[d - 1] for d in sorted(days))
+
+
+def _notify_label(enabled: bool | None, lang: str) -> str:
+    return msg('LABEL_NOTIFY_ON', lang) if enabled else msg('LABEL_NOTIFY_OFF', lang)
+
+
+def _api_notify_prompt(context: ContextTypes.DEFAULT_TYPE, lang: str) -> tuple[str, InlineKeyboardMarkup]:
+    """Text and keyboard of the API notification step; every exempt-days path leads here."""
+    current = _notify_label(context.user_data.get('old_habit_api_notify'), lang)
+    return msg('HELP_EDIT_HABIT_API_NOTIFY_PROMPT', lang, current=current), build_api_notify_keyboard(language=lang)
+
+
+def _edit_summary(user_data: dict, lang: str) -> str:
+    """Before/after comparison shown for confirmation (no category)."""
+    old_notify = user_data.get('old_habit_api_notify')
+    return msg(
+        'HELP_EDIT_HABIT_CONFIRM',
+        lang,
+        old_name=html.escape(str(user_data.get('old_habit_name'))),
+        new_name=html.escape(str(user_data.get('new_habit_name'))),
+        old_weight=user_data.get('old_habit_weight'),
+        new_weight=user_data.get('new_habit_weight'),
+        old_grace_days=user_data.get('old_habit_grace_days'),
+        new_grace_days=user_data.get('new_habit_grace_days'),
+        old_exempt_days=_exempt_days_label(user_data.get('old_habit_exempt_days'), lang),
+        new_exempt_days=_exempt_days_label(user_data.get('new_habit_exempt_days'), lang),
+        old_notify=_notify_label(old_notify, lang),
+        new_notify=_notify_label(user_data.get('new_habit_api_notify', old_notify), lang),
+    )
+
+
 async def habit_edit_exempt_days_skip(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
     """Handle Skip button for exempt days edit."""
     query = update.callback_query
@@ -1076,46 +1119,10 @@ async def habit_edit_exempt_days_skip(update: Update, context: ContextTypes.DEFA
     # Keep old exempt days
     context.user_data['new_habit_exempt_days'] = context.user_data['old_habit_exempt_days']
 
-    # Proceed to confirmation (no category)
-    old_name = context.user_data.get('old_habit_name')
-    old_weight = context.user_data.get('old_habit_weight')
-    old_grace_days = context.user_data.get('old_habit_grace_days')
-    old_exempt_days = context.user_data.get('old_habit_exempt_days', [])
-    new_name = context.user_data.get('new_habit_name')
-    new_weight = context.user_data.get('new_habit_weight')
-    new_grace_days = context.user_data.get('new_habit_grace_days')
-    # Format old exempt days for display
-    if not old_exempt_days or len(old_exempt_days) == 0:
-        old_exempt_days_display = msg('BUTTON_EXEMPT_NONE', lang)
-    elif sorted(old_exempt_days) == [6, 7]:
-        old_exempt_days_display = msg('BUTTON_EXEMPT_WEEKENDS', lang)
-    else:
-        old_exempt_days_display = str(old_exempt_days)
+    text, keyboard = _api_notify_prompt(context, lang)
+    await query.edit_message_text(text, reply_markup=keyboard, parse_mode="HTML")
 
-    # New is same as old
-    new_exempt_days_display = old_exempt_days_display
-
-    confirmation_message = msg(
-        'HELP_EDIT_HABIT_CONFIRM',
-        lang,
-        old_name=old_name,
-        new_name=new_name,
-        old_weight=old_weight,
-        new_weight=new_weight,
-        old_grace_days=old_grace_days,
-        new_grace_days=new_grace_days,
-        old_exempt_days=old_exempt_days_display,
-        new_exempt_days=new_exempt_days_display
-    )
-
-    keyboard = build_habit_confirmation_keyboard(language=lang)
-    await query.edit_message_text(
-        confirmation_message,
-        reply_markup=keyboard,
-        parse_mode="HTML"
-    )
-
-    return AWAITING_EDIT_CONFIRMATION
+    return AWAITING_EDIT_API_NOTIFY
 
 
 async def habit_edit_exempt_days_selected(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
@@ -1131,15 +1138,12 @@ async def habit_edit_exempt_days_selected(update: Update, context: ContextTypes.
 
     # Parse exempt days from callback
     new_exempt_days = []
-    new_exempt_days_display = msg('BUTTON_EXEMPT_NONE', lang)
 
     if callback_data == "exempt_days_none":
         new_exempt_days = []
-        new_exempt_days_display = msg('BUTTON_EXEMPT_NONE', lang)
         logger.info(f"🎯 User {telegram_id} selected new exempt days: None")
     elif callback_data == "exempt_days_weekends":
         new_exempt_days = [6, 7]  # Saturday=6, Sunday=7
-        new_exempt_days_display = msg('BUTTON_EXEMPT_WEEKENDS', lang)
         logger.info(f"🎯 User {telegram_id} selected new exempt days: Weekends")
     elif callback_data == "exempt_days_custom":
         # Prompt for custom input (same state)
@@ -1160,45 +1164,11 @@ async def habit_edit_exempt_days_selected(update: Update, context: ContextTypes.
     context.user_data['new_habit_exempt_days'] = new_exempt_days
     logger.info(f"✅ Stored new habit exempt days in context for user {telegram_id}")
 
-    # Show confirmation with before/after comparison (no category)
-    old_name = context.user_data.get('old_habit_name')
-    old_weight = context.user_data.get('old_habit_weight')
-    old_grace_days = context.user_data.get('old_habit_grace_days')
-    old_exempt_days = context.user_data.get('old_habit_exempt_days', [])
-    new_name = context.user_data.get('new_habit_name')
-    new_weight = context.user_data.get('new_habit_weight')
-    new_grace_days = context.user_data.get('new_habit_grace_days')
+    text, keyboard = _api_notify_prompt(context, lang)
+    await query.edit_message_text(text, reply_markup=keyboard, parse_mode="HTML")
+    logger.info(f"📤 Sent API notification prompt to {telegram_id}")
 
-    # Format old exempt days for display
-    if not old_exempt_days or len(old_exempt_days) == 0:
-        old_exempt_days_display = msg('BUTTON_EXEMPT_NONE', lang)
-    elif sorted(old_exempt_days) == [6, 7]:
-        old_exempt_days_display = msg('BUTTON_EXEMPT_WEEKENDS', lang)
-    else:
-        old_exempt_days_display = str(old_exempt_days)
-
-    confirmation_message = msg(
-        'HELP_EDIT_HABIT_CONFIRM',
-        lang,
-        old_name=old_name,
-        new_name=new_name,
-        old_weight=old_weight,
-        new_weight=new_weight,
-        old_grace_days=old_grace_days,
-        new_grace_days=new_grace_days,
-        old_exempt_days=old_exempt_days_display,
-        new_exempt_days=new_exempt_days_display
-    )
-
-    keyboard = build_habit_confirmation_keyboard(language=lang)
-    await query.edit_message_text(
-        confirmation_message,
-        reply_markup=keyboard,
-        parse_mode="HTML"
-    )
-    logger.info(f"📤 Sent edit confirmation message to {telegram_id}")
-
-    return AWAITING_EDIT_CONFIRMATION
+    return AWAITING_EDIT_API_NOTIFY
 
 
 async def habit_edit_exempt_days_text_received(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
@@ -1227,47 +1197,10 @@ async def habit_edit_exempt_days_text_received(update: Update, context: ContextT
 
         # Store in context
         context.user_data['new_habit_exempt_days'] = unique_days
-        
-        day_names = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
-        display_names = [day_names[d-1] for d in unique_days]
-        new_exempt_days_display = ", ".join(display_names)
 
-        # Prepare confirmation data (no category)
-        old_name = context.user_data.get('old_habit_name')
-        old_weight = context.user_data.get('old_habit_weight')
-        old_grace_days = context.user_data.get('old_habit_grace_days')
-        old_exempt_days = context.user_data.get('old_habit_exempt_days', [])
-        new_name = context.user_data.get('new_habit_name')
-        new_weight = context.user_data.get('new_habit_weight')
-        new_grace_days = context.user_data.get('new_habit_grace_days')
-
-        if not old_exempt_days:
-            old_exempt_days_display = msg('BUTTON_EXEMPT_NONE', lang)
-        elif sorted(old_exempt_days) == [6, 7]:
-            old_exempt_days_display = msg('BUTTON_EXEMPT_WEEKENDS', lang)
-        else:
-            old_exempt_days_display = str(old_exempt_days)
-
-        confirmation_message = msg(
-            'HELP_EDIT_HABIT_CONFIRM',
-            lang,
-            old_name=old_name,
-            new_name=new_name,
-            old_weight=old_weight,
-            new_weight=new_weight,
-            old_grace_days=old_grace_days,
-            new_grace_days=new_grace_days,
-            old_exempt_days=old_exempt_days_display,
-            new_exempt_days=new_exempt_days_display
-        )
-
-        keyboard = build_habit_confirmation_keyboard(language=lang)
-        await update.message.reply_text(
-            confirmation_message,
-            reply_markup=keyboard,
-            parse_mode="HTML"
-        )
-        return AWAITING_EDIT_CONFIRMATION
+        prompt, keyboard = _api_notify_prompt(context, lang)
+        await update.message.reply_text(prompt, reply_markup=keyboard, parse_mode="HTML")
+        return AWAITING_EDIT_API_NOTIFY
 
     except ValueError:
         logger.warning(f"⚠️ Invalid exempt days input from {telegram_id}: {text}")
@@ -1278,6 +1211,29 @@ async def habit_edit_exempt_days_text_received(update: Update, context: ContextT
             reply_markup=build_cancel_only_keyboard(language=lang)
         )
         return AWAITING_EDIT_EXEMPT_DAYS
+
+
+async def habit_edit_api_notify_selected(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
+    """Handle Yes/No/Skip for the API notification flag, then show the summary."""
+    query = update.callback_query
+    await query.answer()
+
+    telegram_id = str(update.effective_user.id)
+    lang = await get_message_language_async(telegram_id, update)
+
+    logger.info(f"🎯 User {telegram_id} answered API notification step: {query.data}")
+
+    if query.data != "skip_api_notify":
+        context.user_data['new_habit_api_notify'] = query.data == "api_notify_yes"
+
+    await query.edit_message_text(
+        _edit_summary(context.user_data, lang),
+        reply_markup=build_habit_confirmation_keyboard(language=lang),
+        parse_mode="HTML"
+    )
+    logger.info(f"📤 Sent edit confirmation message to {telegram_id}")
+
+    return AWAITING_EDIT_CONFIRMATION
 
 
 async def habit_edit_confirmed(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
@@ -1328,6 +1284,9 @@ async def habit_edit_confirmed(update: Update, context: ContextTypes.DEFAULT_TYP
             "allowed_skip_days": new_grace_days,
             "exempt_weekdays": new_exempt_days
         }
+        # Absent when the step was skipped: keep a change made meanwhile in admin or API.
+        if 'new_habit_api_notify' in context.user_data:
+            updates["notify_on_api_completion"] = context.user_data['new_habit_api_notify']
 
         # Streak settings change gaps: go through freeze reconciliation (feature 0048).
         user_timezone = await get_user_timezone(telegram_id)
@@ -1786,6 +1745,10 @@ edit_habit_conversation = ConversationHandler(
             CallbackQueryHandler(habit_edit_exempt_days_skip, pattern="^skip_exempt_days$"),
             CallbackQueryHandler(habit_edit_exempt_days_selected, pattern="^exempt_days_"),
             MessageHandler(filters.TEXT & ~filters.COMMAND, habit_edit_exempt_days_text_received),
+            CallbackQueryHandler(cancel_habit_flow_callback, pattern="^cancel_habit_flow$")
+        ],
+        AWAITING_EDIT_API_NOTIFY: [
+            CallbackQueryHandler(habit_edit_api_notify_selected, pattern="^(api_notify_(yes|no)|skip_api_notify)$"),
             CallbackQueryHandler(cancel_habit_flow_callback, pattern="^cancel_habit_flow$")
         ],
         AWAITING_EDIT_CONFIRMATION: [

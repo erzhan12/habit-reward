@@ -1,5 +1,6 @@
 """Message formatting functions for Telegram bot responses."""
 
+import html
 import logging
 
 from src.bot.messages import msg
@@ -29,6 +30,9 @@ def format_habit_completion_message(result: HabitCompletionResult, language: str
     """
     Format habit completion result into a user-friendly message.
 
+    The text is Telegram HTML: habit and reward names are escaped here, so callers
+    must not escape them again.
+
     Args:
         result: HabitCompletionResult object
         language: Language code for translations
@@ -39,7 +43,7 @@ def format_habit_completion_message(result: HabitCompletionResult, language: str
     message_parts = []
 
     # Habit confirmation
-    message_parts.append(msg('SUCCESS_HABIT_COMPLETED', language, habit_name=result.habit_name))
+    message_parts.append(msg('SUCCESS_HABIT_COMPLETED', language, habit_name=html.escape(result.habit_name)))
 
     # Streak status
     fire_emoji = "🔥" * min(result.streak_count, 5)
@@ -55,7 +59,7 @@ def format_habit_completion_message(result: HabitCompletionResult, language: str
     # Reward result - all rewards now show progress
     # got_reward=True means they won a reward (reward is not None)
     if result.got_reward and result.reward:
-        message_parts.append("\n" + msg('FORMAT_REWARD', language, reward_name=result.reward.name))
+        message_parts.append("\n" + msg('FORMAT_REWARD', language, reward_name=html.escape(result.reward.name)))
         if result.cumulative_progress:
             progress_bar = create_progress_bar(
                 result.cumulative_progress.pieces_earned,

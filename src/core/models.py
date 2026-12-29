@@ -214,6 +214,13 @@ class Habit(models.Model):
         help_text="Unused streak freezes held by this habit (0 or 1). Changed only through "
         "FreezeService / admin actions, never by a form save (feature 0048)."
     )
+    notify_on_api_completion = models.BooleanField(
+        default=False,
+        # Database default too: an image rolled back past this migration must
+        # still be able to insert habits (issue #184).
+        db_default=False,
+        help_text="Send a Telegram message when this habit is completed through the REST API"
+    )
     active = models.BooleanField(
         default=True,
         help_text="Whether habit is active"

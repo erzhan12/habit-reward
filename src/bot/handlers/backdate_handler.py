@@ -1,5 +1,6 @@
 """Handler for /backdate command - log habits for past dates."""
 
+import html
 import logging
 from datetime import date, timedelta
 
@@ -293,7 +294,7 @@ async def confirm_backdate_completion(
         # Format and send response
         message = format_habit_completion_message(result, lang)
         # Add date information to the message
-        message = msg('SUCCESS_BACKDATE_COMPLETED', lang, habit_name=habit_name, date=date_display) + "\n\n" + message
+        message = msg('SUCCESS_BACKDATE_COMPLETED', lang, habit_name=html.escape(habit_name), date=date_display) + "\n\n" + message
 
         logger.info(f"✅ Habit '{habit_name}' backdated to {target_date} for user {telegram_id}. Streak: {result.streak_count}")
         await query.edit_message_text(

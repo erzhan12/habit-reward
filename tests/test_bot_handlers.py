@@ -1689,6 +1689,7 @@ class TestCategoryRemovalFromTelegram:
     ):
         """Edit habit confirmation message should NOT mention category (Feature 0024)."""
         from src.bot.handlers.habit_management_handler import (
+            habit_edit_api_notify_selected,
             habit_edit_exempt_days_selected,
         )
 
@@ -1712,10 +1713,13 @@ class TestCategoryRemovalFromTelegram:
         }
 
         await habit_edit_exempt_days_selected(mock_telegram_update, context)
+        mock_telegram_update.callback_query.data = "skip_api_notify"
+        await habit_edit_api_notify_selected(mock_telegram_update, context)
 
         # Get the confirmation message
         call_args = mock_telegram_update.callback_query.edit_message_text.await_args
         message_text = call_args.args[0] if call_args.args else call_args.kwargs.get('text', '')
+        assert 'Morning Run' in message_text  # the summary, not an earlier step
 
         # Should NOT mention category in any form
         assert 'category' not in message_text.lower()

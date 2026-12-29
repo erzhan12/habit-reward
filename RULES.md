@@ -276,11 +276,13 @@ Cached 5 min per user (`streaks:v3:<user_id>`, `StreakState` dicts from `get_str
 
 ### Flexible Streak Tracking (Feature 0017)
 
-**Habit Fields**: `allowed_skip_days` (int, default=0), `exempt_weekdays` (JSONField, default=[]), `category` (optional, NOT managed via Telegram — Feature 0024).
+**Habit Fields**: `allowed_skip_days` (int, default=0), `exempt_weekdays` (JSONField, default=[]), `category` (optional, NOT managed via Telegram — Feature 0024), `notify_on_api_completion` (bool, default=False).
 
 **Algorithm**: If gap > 1 day: filter out exempt weekday dates from gap → count remaining missed days → if `missed_days <= allowed_skip_days`: preserve streak, else break. Weekday numbering: `isoweekday()` (1=Mon, 7=Sun). Weekends = `[6, 7]`.
 
-**Bot UI Flow**: name → weight → grace days (0-3) → exempt days (None/Weekends) → confirm.
+**Bot UI Flow**: name → weight → grace days (0-3) → exempt days (None/Weekends) → confirm. Editing adds an API notification step (Yes/No/Skip) before confirm.
+
+**API Completion Notice** (issue #184): `POST /v1/habits/{id}/complete` and `/batch-complete` send one Telegram message per request, after the response, about the completed habits with `notify_on_api_completion` on (`src/bot/api_completion_notifier.py`). Bot and web completions send nothing. Best effort: failures are only logged.
 
 ## Import Pattern
 
