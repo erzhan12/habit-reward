@@ -590,5 +590,8 @@ habit_done_conversation = ConversationHandler(
             CallbackQueryHandler(cancel_handler, pattern="^backdate_cancel$"),
         ]
     },
-    fallbacks=[CommandHandler("cancel", cancel_handler)]
+    fallbacks=[CommandHandler("cancel", cancel_handler)],
+    # Nothing times the conversation out, so without this a second /habit_done
+    # gets no answer until the user presses a button or sends /cancel.
+    allow_reentry=True,
 )

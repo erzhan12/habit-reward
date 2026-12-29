@@ -12,11 +12,11 @@ class Settings(BaseSettings):
 
     # Optional: Default User Configuration
     default_user_telegram_id: str | None = None
-    
+
     # Gamification Configuration
     progress_bar_length: int = 10
     recent_logs_limit: int = 10
-    
+
     # Logging Configuration
     log_level: str = "INFO"
     log_format: str = "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
