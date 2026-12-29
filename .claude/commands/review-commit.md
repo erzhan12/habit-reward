@@ -27,7 +27,7 @@ For each category below, run a parallel subagent that reads the changed files an
 
 ## 5. Documentation
 - Public API changes without docstring updates
-- New environment variables or config not documented in `rules/project.md`
+- New environment variables or config not documented in `.claude/rules/project.md`
 - Breaking changes that need migration notes
 
 After all subagents complete, compile a single summary:

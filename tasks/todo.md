@@ -1,8 +1,8 @@
 # Tasks
 
-<!-- Track current work as checkable items. Validate plan before implementing. -->
+<!-- History of features 0048-0052 and their open follow-ups. New work is tracked in GitHub Issues, see AGENTS.md. -->
 
-## In progress: 0052 review cosmetics
+## Done: 0052 review cosmetics
 
 Branch `feature/0052-review-cosmetics` (worktree `.claude/worktrees/0052-review-cosmetics`).
 
@@ -50,9 +50,9 @@ Plan: `docs/features/0049_PLAN.md`. Branch `feature/0049-ui-upgrade` (worktree `
 - [x] 16 RULES.md + project.md
 - [ ] Owner review in the browser; commit / PR only on explicit instruction
 
-## In progress: Feature 0048 PR A (formula + launch reset)
+## Done: Feature 0048 PR A (formula + launch reset)
 
-Plan: `docs/features/0048_PLAN.md`. Branch `feature/0048-streak-chance-formula`. Ships together with PR B (freeze); never merge alone.
+Plan: `docs/features/0048_PLAN.md`. Branch `feature/0048-streak-chance-formula`.
 
 - [x] `calculate_reward_chance(s)` + settings constants; remove old formula and its settings (deprecation warning)
 - [x] `Habit.streak_epoch` + migration 0031 (per-user local date; no `HabitLog` writes)
@@ -62,7 +62,7 @@ Plan: `docs/features/0048_PLAN.md`. Branch `feature/0048-streak-chance-formula`.
 - [x] Docs: README, RULES.md, `.env*.example`, TEST_CASES
 - [ ] Deploy env files (`docker-compose.yml`, `deploy-caddy.yml`; `.env.production` removed in YER-239) still set the removed vars: optional `chore`, harmless (only a DeprecationWarning)
 
-## In progress: Feature 0048 PR B (streak freeze)
+## Done: Feature 0048 PR B (streak freeze)
 
 Branch `feature/0048-streak-freeze`, stacked on PR A. Released together with PR A.
 
