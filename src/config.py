@@ -10,11 +10,6 @@ class Settings(BaseSettings):
     # Telegram Bot Configuration
     telegram_bot_token: str = "test_token"
 
-    # LLM Configuration
-    llm_provider: str = "openai"  # e.g., "openai", "anthropic", "ollama"
-    llm_model: str = "gpt-3.5-turbo"  # e.g., "gpt-4", "claude-3-sonnet", etc.
-    llm_api_key: str | None = None  # API key for the LLM provider (if needed)
-
     # Optional: Default User Configuration
     default_user_telegram_id: str | None = None
     

@@ -65,10 +65,6 @@ The deploy `test` job calls `.github/workflows/ci.yml` (YER-250), so production 
    - Repository for your code
    - GitHub Actions enabled (free for public repos)
 
-5. **Optional: AI Provider**
-   - OpenAI API key (for habit classification)
-   - Or Anthropic API key
-
 ### Required Tools (on your local machine)
 
 - Git
@@ -260,13 +256,6 @@ TELEGRAM_WEBHOOK_URL=https://yourdomain.com/webhook/telegram
 DJANGO_SUPERUSER_USERNAME=admin
 DJANGO_SUPERUSER_EMAIL=admin@yourdomain.com
 DJANGO_SUPERUSER_PASSWORD=<generate-strong-password>
-```
-
-#### Optional: LLM Secrets
-```
-LLM_PROVIDER=openai
-LLM_MODEL=gpt-3.5-turbo
-LLM_API_KEY=<your-openai-api-key>
 ```
 
 #### Deployment Secrets

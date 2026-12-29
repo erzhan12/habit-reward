@@ -165,9 +165,6 @@ jobs:
           # earlier one can be put back (docs/DEPLOYMENT.md, Rollback Procedures).
           IMAGE_TAG: ${{ github.sha }}
           DOMAIN: habitreward.org
-          LLM_PROVIDER: ${{ secrets.LLM_PROVIDER }}
-          LLM_MODEL: ${{ secrets.LLM_MODEL }}
-          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
           LOG_LEVEL: INFO
           SUPPORTED_LANGUAGES: en,ru,kk
           STREAK_REDUCTION_RATE: "2.0"

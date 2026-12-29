@@ -10,8 +10,6 @@ from telegram.ext import (
     CommandHandler,
     ContextTypes,
     ConversationHandler,
-    MessageHandler,
-    filters,
 )
 
 from src.bot.formatters import format_habit_completion_message, format_service_error
@@ -30,7 +28,6 @@ from src.bot.messages import msg
 from src.bot.timezone_utils import get_user_timezone, get_user_today
 from src.core.repositories import user_repository
 from src.services.habit_service import habit_service
-from src.services.nlp_service import nlp_service
 from src.services.transactions import ServiceBusyError
 from src.utils.async_compat import maybe_await
 
@@ -48,7 +45,7 @@ async def habit_done_command(update: Update, context: ContextTypes.DEFAULT_TYPE)
     """
     Start /habit_done conversation flow.
 
-    Shows inline keyboard with active habits or allows custom text input.
+    Shows inline keyboard with active habits.
     """
     telegram_id = str(update.effective_user.id)
     username = update.effective_user.username or "N/A"
@@ -150,15 +147,6 @@ async def habit_selected_callback(
 
     logger.info(f"🖱️ Received callback '{callback_data}' from user {telegram_id} (@{username})")
 
-    if callback_data == "habit_custom":
-        # User wants to enter custom text
-        logger.info(f"✏️ User {telegram_id} chose custom text input")
-        await query.edit_message_text(
-            msg('HELP_CUSTOM_TEXT', lang)
-        )
-        logger.info(f"📤 Sent custom text prompt to {telegram_id}")
-        return AWAITING_HABIT_SELECTION
-
     # Extract habit_id from callback_data
     if callback_data.startswith("habit_"):
         habit_id = callback_data.replace("habit_", "")
@@ -195,88 +183,6 @@ async def habit_selected_callback(
         logger.info(f"📤 Sent date selection keyboard to {telegram_id}")
 
         return SELECTING_DATE_OPTION
-
-    return ConversationHandler.END
-
-
-async def habit_custom_text(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
-    """
-    Handle custom text input for habit classification.
-    """
-    telegram_id = str(update.effective_user.id)
-    username = update.effective_user.username or "N/A"
-    lang = await get_message_language_async(telegram_id, update)
-    user_text = update.message.text
-
-    logger.info(f"📨 Received custom text from user {telegram_id} (@{username}): '{user_text}'")
-
-    # Get user for multi-user support
-    user = await maybe_await(user_repository.get_by_telegram_id(telegram_id))
-    if not user:
-        logger.error(f"❌ User {telegram_id} not found")
-        await update.message.reply_text(
-            msg('ERROR_USER_NOT_FOUND', lang),
-            reply_markup=build_back_to_menu_keyboard(lang)
-        )
-        return ConversationHandler.END
-
-    # Get all active habits
-    habits = await maybe_await(habit_service.get_all_active_habits(user.id))
-    habit_names = [h.name for h in habits]
-
-    # Use NLP to classify
-    logger.info(f"🤖 Using NLP to classify text '{user_text}' against habits: {habit_names}")
-    matched_habits = nlp_service.classify_habit_from_text(user_text, habit_names)
-
-    if not matched_habits:
-        logger.warning(f"⚠️ No habits matched for user {telegram_id} with text: '{user_text}'")
-        await update.message.reply_text(
-            msg('ERROR_NO_MATCH_HABIT', lang),
-            reply_markup=build_back_to_menu_keyboard(lang)
-        )
-        logger.info(f"📤 Sent ERROR_NO_MATCH_HABIT message to {telegram_id}")
-        return ConversationHandler.END
-
-    # Process first matched habit (can be extended to process all)
-    habit_name = matched_habits[0]
-    logger.info(f"✅ Matched habits for user {telegram_id}: {matched_habits}. Processing first: '{habit_name}'")
-
-    try:
-        logger.info(f"⚙️ Processing habit completion for user {telegram_id}, habit '{habit_name}'")
-        result = await maybe_await(
-            habit_service.process_habit_completion(
-                user_telegram_id=telegram_id,
-                habit_name=habit_name,
-                user_timezone=await get_user_timezone(telegram_id),
-            )
-        )
-
-        # Format and send response
-        message = format_habit_completion_message(result, lang)
-        logger.info(f"✅ Habit '{habit_name}' completed successfully for user {telegram_id}. Total weight: {result.total_weight_applied}, Current streak: {result.streak_count}")
-        await update.message.reply_text(
-            text=message,
-            reply_markup=build_back_to_menu_keyboard(lang),
-            parse_mode="HTML"
-        )
-        logger.info(f"📤 Sent habit completion success message to {telegram_id}")
-
-        # If multiple habits matched, notify user
-        if len(matched_habits) > 1:
-            logger.info(f"ℹ️ Multiple habits matched for user {telegram_id}: {matched_habits[1:]}")
-            await update.message.reply_text(
-                msg('INFO_MULTIPLE_HABITS', lang,
-                    other_habits=', '.join(matched_habits[1:]))
-            )
-            logger.info(f"📤 Sent multiple habits notification to {telegram_id}")
-
-    except (ValueError, ServiceBusyError) as e:
-        logger.error(f"❌ Error processing habit completion for user {telegram_id}: {str(e)}")
-        await update.message.reply_text(
-            format_service_error(e, lang),
-            reply_markup=build_back_to_menu_keyboard(lang)
-        )
-        logger.info(f"📤 Sent error message to {telegram_id}")
 
     return ConversationHandler.END
 
@@ -670,7 +576,6 @@ habit_done_conversation = ConversationHandler(
     states={
         AWAITING_HABIT_SELECTION: [
             CallbackQueryHandler(habit_selected_callback, pattern="^habit_"),
-            MessageHandler(filters.TEXT & ~filters.COMMAND, habit_custom_text)
         ],
         SELECTING_DATE_OPTION: [
             CallbackQueryHandler(handle_today_selection, pattern="^habit_.*_today$"),

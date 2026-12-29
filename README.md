@@ -9,7 +9,6 @@ A gamified habit-reward system that tracks habits with per-habit streaks, raises
 - **Streak Freeze**: A completion without a prize can win a freeze (❄️) that saves the streak after one missed day
 - **Cumulative Rewards**: Collect pieces toward larger rewards with status tracking (🕒 Pending, ⏳ Achieved, ✅ Completed)
 - **Telegram Bot Interface**: Easy-to-use bot for logging habits and managing rewards
-- **OpenAI NLP Integration**: Natural language processing for habit classification
 - **Streamlit Dashboard**: Visual analytics and progress tracking
 - **Web Login Interface**: Secure bot-based authentication via Telegram Confirm/Deny buttons.
   Users enter their @username on the web; the backend sends Confirm/Deny buttons to Telegram;
@@ -40,7 +39,6 @@ habit_reward/
 - Python 3.13+
 - [uv](https://docs.astral.sh/uv/) - Fast Python package installer
 - Telegram Bot Token (from @BotFather)
-- OpenAI API Key (optional, for NLP features)
 
 ### Setup Steps
 
@@ -212,7 +210,6 @@ uv run pytest --cov=src tests/
   - `streak_service.py`: Streak calculation
   - `reward_service.py`: Reward selection and cumulative progress
   - `habit_service.py`: Main orchestration
-  - `nlp_service.py`: OpenAI habit classification
 - **Bot** (`src/bot/`): Telegram bot interface
 - **Dashboard** (`src/dashboard/`): Streamlit visualization
 
@@ -223,9 +220,6 @@ All configuration is managed via environment variables in `.env`:
 ```env
 # Required
 TELEGRAM_BOT_TOKEN=your_token_here
-LLM_PROVIDER=openai
-LLM_MODEL=gpt-3.5-turbo
-LLM_API_KEY=your_key_here
 
 # Optional
 DEFAULT_USER_TELEGRAM_ID=your_telegram_id_here
@@ -656,5 +650,4 @@ For issues, questions, or suggestions:
 
 - Built with [python-telegram-bot](https://github.com/python-telegram-bot/python-telegram-bot)
 - Data storage via Django ORM (SQLite by default; PostgreSQL optional)
-- NLP powered by [OpenAI](https://openai.com)
 - Dashboard created with [Streamlit](https://streamlit.io)

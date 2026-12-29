@@ -20,7 +20,6 @@ class Messages:
     ERROR_HABIT_NOT_FOUND = "Habit not found. Please try again."
     ERROR_NO_LOG_TO_REVERT = "No habit completion found to revert."
     ERROR_REWARD_NOT_FOUND = "Reward '{reward_name}' not found."
-    ERROR_NO_MATCH_HABIT = "I couldn't match your text to any known habit. Please select from the list using /habit_done again."
 
     # Error Messages - Validation
     ERROR_INVALID_STATUS = "Invalid status. Use: pending, achieved, or completed"
@@ -34,7 +33,6 @@ class Messages:
     INFO_FEATURE_COMING_SOON = "🎁 <b>Add New Reward</b>\n\nThis feature will guide you through creating a new reward.\nFor now, please add rewards via the /add_reward command or Django admin.\n\nComing soon: conversational reward creation!"
     INFO_CANCELLED = "Habit logging cancelled."
     INFO_CANCELLED_REVERT = "Revert cancelled."
-    INFO_MULTIPLE_HABITS = "I also detected: {other_habits}. Use /habit_done to log those separately."
     INFO_NO_REWARDS_TO_CLAIM = "You have no rewards ready to claim yet. Keep logging habits to earn rewards!"
     INFO_ALL_HABITS_COMPLETED = "🎉 All active habits are already completed for today. Check back tomorrow!"
 
@@ -49,7 +47,6 @@ class Messages:
     HELP_CLAIM_REWARD_USAGE = "Usage: /claim_reward <reward_name>\nExample: /claim_reward Coffee at favorite cafe"
     HELP_HABIT_SELECTION = "Which habit did you complete? 🎯\n\nSelect from the list below:"
     HELP_SIMPLE_HABIT_SELECTION = "Which habit did you complete today? 🎯"
-    HELP_CUSTOM_TEXT = "Please type what habit you completed:"
     HELP_REVERT_HABIT_SELECTION = "Which habit completion would you like to revert?"
     HELP_SELECT_REWARD_TO_CLAIM = "🎁 <b>Select a reward to claim:</b>"
 
@@ -360,7 +357,6 @@ Use this key in your app with the header:
             'ERROR_HABIT_NOT_FOUND': "Привычка не найдена. Попробуйте ещё раз.",
             'ERROR_NO_LOG_TO_REVERT': "Не найдено завершение привычки для отмены.",
             'ERROR_REWARD_NOT_FOUND': "Награда '{reward_name}' не найдена.",
-            'ERROR_NO_MATCH_HABIT': "Не удалось сопоставить ваш текст с известной привычкой. Выберите из списка, используя /habit_done.",
 
             # Error Messages - Validation
             'ERROR_INVALID_STATUS': "Неверный статус. Используйте: pending, achieved или completed",
@@ -374,7 +370,6 @@ Use this key in your app with the header:
             'INFO_FEATURE_COMING_SOON': "🎁 <b>Добавить новую награду</b>\n\nЭта функция проведёт вас через создание новой награды.\nПока что добавляйте награды через команду /add_reward или Django admin.\n\nСкоро: создание наград через бота!",
             'INFO_CANCELLED': "Регистрация привычки отменена.",
             'INFO_CANCELLED_REVERT': "Отмена операции отмены привычки.",
-            'INFO_MULTIPLE_HABITS': "Также обнаружены: {other_habits}. Используйте /habit_done для их регистрации.",
             'INFO_NO_REWARDS_TO_CLAIM': "У вас пока нет наград для получения. Продолжайте регистрировать привычки, чтобы заработать награды!",
             'INFO_ALL_HABITS_COMPLETED': "🎉 Все активные привычки уже выполнены сегодня. Возвращайтесь завтра!",
 
@@ -382,7 +377,6 @@ Use this key in your app with the header:
             'HELP_CLAIM_REWARD_USAGE': "Использование: /claim_reward <название_награды>\nПример: /claim_reward Кофе в любимом кафе",
             'HELP_HABIT_SELECTION': "Какую привычку вы выполнили? 🎯\n\nВыберите из списка ниже:",
             'HELP_SIMPLE_HABIT_SELECTION': "Какую привычку вы выполнили сегодня? 🎯",
-            'HELP_CUSTOM_TEXT': "Напишите, какую привычку вы выполнили:",
             'HELP_REVERT_HABIT_SELECTION': "Какое завершение привычки вы хотите отменить?",
             'HELP_SELECT_REWARD_TO_CLAIM': "🎁 <b>Выберите награду для получения:</b>",
 
@@ -690,7 +684,6 @@ Use this key in your app with the header:
             'ERROR_HABIT_NOT_FOUND': "Әдет табылмады. Қайталап көріңіз.",
             'ERROR_NO_LOG_TO_REVERT': "Қайтаруға арналған әдет орындау табылмады.",
             'ERROR_REWARD_NOT_FOUND': "'{reward_name}' сыйлығы табылмады.",
-            'ERROR_NO_MATCH_HABIT': "Мәтініңізді белгілі әдетпен сәйкестендіру мүмкін болмады. /habit_done арқылы тізімнен таңдаңыз.",
 
             # Error Messages - Validation
             'ERROR_INVALID_STATUS': "Қате статус. Мыналарды пайдаланыңыз: pending, achieved немесе completed",
@@ -704,7 +697,6 @@ Use this key in your app with the header:
             'INFO_FEATURE_COMING_SOON': "🎁 <b>Жаңа сыйлық қосу</b>\n\nБұл функция жаңа сыйлық жасауға жетелейді.\nҚазірше /add_reward командасы арқылы немесе Django admin арқылы сыйлықтар қосыңыз.\n\nЖақында: бот арқылы сыйлықтар жасау!",
             'INFO_CANCELLED': "Әдетті тіркеу болдырылмады.",
             'INFO_CANCELLED_REVERT': "Қайтару тоқтатылды.",
-            'INFO_MULTIPLE_HABITS': "Сондай-ақ табылды: {other_habits}. Оларды тіркеу үшін /habit_done пайдаланыңыз.",
             'INFO_NO_REWARDS_TO_CLAIM': "Әлі алуға дайын сыйлықтарыңыз жоқ. Сыйлықтар табу үшін әдеттерді тіркеуді жалғастырыңыз!",
             'INFO_ALL_HABITS_COMPLETED': "🎉 Бүгін барлық белсенді әдеттер орындалды. Ертең қайта келіңіз!",
 
@@ -712,7 +704,6 @@ Use this key in your app with the header:
             'HELP_CLAIM_REWARD_USAGE': "Пайдалану: /claim_reward <сыйлық_аты>\nМысал: /claim_reward Сүйікті кафеде кофе",
             'HELP_HABIT_SELECTION': "Қандай әдетті орындадыңыз? 🎯\n\nТөмендегі тізімнен таңдаңыз:",
             'HELP_SIMPLE_HABIT_SELECTION': "Бүгін қай әдетті орындадыңыз? 🎯",
-            'HELP_CUSTOM_TEXT': "Қандай әдетті орындағаныңызды жазыңыз:",
             'HELP_REVERT_HABIT_SELECTION': "Қай әдет орындалуын қайтарғыңыз келеді?",
             'HELP_SELECT_REWARD_TO_CLAIM': "🎁 <b>Алатын сыйлықты таңдаңыз:</b>",
 

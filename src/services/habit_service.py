@@ -119,7 +119,7 @@ class HabitService:
 
         Flow:
         1. Verify user exists in Users table by telegram_id
-        2. Get habit (from selection or NLP classification)
+        2. Get habit by name
         3. Validate target_date (if backdating)
         4. Check for duplicate entries on target_date
         5. Snapshot habit weight (stored on the log; no longer affects the chance)

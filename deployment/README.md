@@ -182,7 +182,6 @@ All environment variables should be defined in a `.env` file. The location depen
 
 **Optional variables:**
 - `DJANGO_SUPERUSER_*` (username, email, password)
-- `LLM_PROVIDER`, `LLM_MODEL`, `LLM_API_KEY`
 - `LOG_LEVEL`, `SUPPORTED_LANGUAGES`
 
 **Creating .env file:**

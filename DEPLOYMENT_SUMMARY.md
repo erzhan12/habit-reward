@@ -254,9 +254,6 @@ Deployment complete! ✅
 | Variable | Description | Default |
 |----------|-------------|---------|
 | `DEBUG` | Debug mode | `False` |
-| `LLM_PROVIDER` | AI provider | `openai` |
-| `LLM_MODEL` | AI model | `gpt-3.5-turbo` |
-| `LLM_API_KEY` | AI API key | - |
 | `LOG_LEVEL` | Logging level | `INFO` |
 | `SUPPORTED_LANGUAGES` | Languages | `en,ru,kk` |
 
@@ -286,11 +283,6 @@ The following secrets must be added to GitHub repository:
 - `SSH_USER`
 - `SSH_PRIVATE_KEY`
 - `DEPLOY_PATH`
-
-### Optional
-- `LLM_PROVIDER`
-- `LLM_MODEL`
-- `LLM_API_KEY`
 
 ## Next Steps
 

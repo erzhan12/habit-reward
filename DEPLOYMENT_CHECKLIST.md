@@ -33,9 +33,6 @@ Use this checklist to ensure you complete all deployment steps correctly.
 - [ ] GitHub Actions enabled
 - [ ] Write permissions enabled for Actions
 
-### Optional Services
-- [ ] OpenAI/Anthropic API key obtained (if using AI features)
-
 ---
 
 ## VPS Configuration Checklist
@@ -102,11 +99,6 @@ All secrets added to: **Settings → Secrets and variables → Actions**
 - [ ] `SSH_USER` (usually 'deploy')
 - [ ] `SSH_PRIVATE_KEY` (from VPS setup)
 - [ ] `DEPLOY_PATH` (/home/deploy/habit_reward_bot)
-
-#### Optional Secrets
-- [ ] `LLM_PROVIDER` (if using AI)
-- [ ] `LLM_MODEL` (if using AI)
-- [ ] `LLM_API_KEY` (if using AI)
 
 ### GitHub Actions Configuration
 - [ ] Actions enabled in repository settings

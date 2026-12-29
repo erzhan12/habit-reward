@@ -172,9 +172,6 @@ DEBUG=False
 DJANGO_SUPERUSER_USERNAME=admin
 DJANGO_SUPERUSER_EMAIL=admin@example.com
 DJANGO_SUPERUSER_PASSWORD=<password>
-LLM_PROVIDER=openai
-LLM_MODEL=gpt-3.5-turbo
-LLM_API_KEY=<api-key>
 LOG_LEVEL=INFO
 SUPPORTED_LANGUAGES=en,ru,kk
 ```
@@ -197,9 +194,6 @@ Add these to: **Settings → Secrets and variables → Actions**
 | `SSH_USER` | `deploy` |
 | `SSH_PRIVATE_KEY` | `-----BEGIN OPENSSH PRIVATE KEY-----...` |
 | `DEPLOY_PATH` | `/home/deploy/habit_reward_bot` |
-| `LLM_PROVIDER` | `openai` (optional) |
-| `LLM_MODEL` | `gpt-3.5-turbo` (optional) |
-| `LLM_API_KEY` | `sk-...` (optional) |
 
 ## Port Reference
 

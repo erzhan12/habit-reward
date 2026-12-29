@@ -42,7 +42,6 @@ This document provides a comprehensive test plan covering both **automated** and
 **❌ Not Tested:**
 - Repository layer (0% coverage)
 - Model validation (0% coverage)
-- NLP service (0% coverage)
 - Settings handler (0% coverage)
 - Integration tests (0% coverage)
 
@@ -253,10 +252,6 @@ async def test_help_command_completeness(mock_user_repo, mock_telegram_update, m
 | TC3.3 | Shows only active habits | ✅ Implemented | High |
 | TC3.4 | No active habits error | ✅ Implemented | High |
 | TC3.5 | Repository filters inactive habits | ✅ Implemented | High |
-| TC3.6 | Custom text input flow (conversation state) | ❌ Missing | High |
-| TC3.7 | NLP classification success | ❌ Missing | High |
-| TC3.8 | NLP classification failure (no match) | ❌ Missing | High |
-| TC3.9 | NLP service timeout/error handling | ❌ Missing | Medium |
 | TC3.10 | Habit selection from keyboard | ❌ Missing | High |
 | TC3.11 | Reward earned notification | ❌ Missing | High |
 | TC3.12 | No reward (NONE type) flow | ❌ Missing | Medium |
@@ -338,7 +333,7 @@ async def test_habit_selection_from_keyboard(
 
 **Steps:**
 1. Send `/habit_done` command
-2. Verify keyboard displays with 3 habit buttons + "Custom Text" button
+2. Verify keyboard displays with 3 habit buttons
 3. Tap "Walking" button
 4. Observe success message with:
    - Habit name confirmation
@@ -353,39 +348,6 @@ async def test_habit_selection_from_keyboard(
 - Streak count displayed
 - Reward notification appears if earned
 - Message uses HTML formatting
-
-**Actual Result:** _[To be filled during testing]_
-
-**Pass/Fail:** _[To be marked]_
-
----
-
-**Test Script: MAN-TC3-002 - Custom Text Input with NLP**
-
-**Prerequisites:**
-- Active user with habits: Walking, Reading, Meditation, Pushups, Drinking Water
-- Test bot running
-
-**Steps:**
-1. Send `/habit_done` command
-2. Tap "Custom Text" button
-3. Type "I did 50 pushups today" and send
-4. Observe bot response
-5. Verify "Pushups" habit was logged
-6. Check success message shows correct habit and streak
-
-**Test Cases:**
-- Input: "went for a walk" → Expected: Logs "Walking"
-- Input: "read 30 pages" → Expected: Logs "Reading"
-- Input: "meditated for 10 minutes" → Expected: Logs "Meditation"
-- Input: "drank water" → Expected: Logs "Drinking Water"
-- Input: "xyz random text" → Expected: Shows error or habit selection keyboard
-
-**Expected Result:**
-- NLP correctly identifies habit from natural language
-- Habit logged automatically
-- Success message confirms correct habit
-- If no match, shows helpful error message
 
 **Actual Result:** _[To be filled during testing]_
 
@@ -1271,146 +1233,6 @@ def test_todays_awarded_rewards_filtering(
 
 ---
 
-### TC-SVC-004: NLPService ⚠️ NOT TESTED
-
-#### Automated Tests
-
-**File:** `tests/test_nlp_service.py` (NEW FILE NEEDED)
-
-| Test ID | Description | Status | Priority |
-|---------|-------------|--------|----------|
-| TC4.1 | Exact habit name match | ❌ Missing | High |
-| TC4.2 | Partial habit name match | ❌ Missing | High |
-| TC4.3 | Case-insensitive matching | ❌ Missing | High |
-| TC4.4 | Synonym matching | ❌ Missing | High |
-| TC4.5 | No match found (confidence < threshold) | ❌ Missing | High |
-| TC4.6 | Multi-word habit names | ❌ Missing | Medium |
-| TC4.7 | Special characters in input | ❌ Missing | Medium |
-| TC4.8 | Empty input handling | ❌ Missing | Medium |
-| TC4.9 | Very long input (>1000 chars) | ❌ Missing | Low |
-| TC4.10 | Multi-language text classification | ❌ Missing | Medium |
-
-**Implementation Example (TC4.1 - TC4.5):**
-
-```python
-import pytest
-from src.services.nlp_service import nlp_service
-from src.models.habit import Habit
-
-@pytest.fixture
-def sample_habits():
-    """Sample habits for NLP testing."""
-    return [
-        Habit(id="h1", name="Walking", weight=10, category="fitness", active=True),
-        Habit(id="h2", name="Reading", weight=10, category="education", active=True),
-        Habit(id="h3", name="Meditation", weight=10, category="wellness", active=True),
-        Habit(id="h4", name="Drinking Water", weight=10, category="health", active=True),
-        Habit(id="h5", name="Pushups", weight=10, category="fitness", active=True)
-    ]
-
-def test_exact_habit_name_match(sample_habits):
-    """Test exact match of habit name."""
-    matched_habit = nlp_service.classify_habit_text("Walking", sample_habits)
-    assert matched_habit is not None
-    assert matched_habit.name == "Walking"
-
-def test_partial_habit_name_match(sample_habits):
-    """Test partial match (e.g., 'walk' matches 'Walking')."""
-    matched_habit = nlp_service.classify_habit_text("went for a walk", sample_habits)
-    assert matched_habit is not None
-    assert matched_habit.name == "Walking"
-
-def test_case_insensitive_matching(sample_habits):
-    """Test case-insensitive matching."""
-    test_cases = ["WALKING", "walking", "WaLkInG", "WALK"]
-    for text in test_cases:
-        matched_habit = nlp_service.classify_habit_text(text, sample_habits)
-        assert matched_habit is not None
-        assert matched_habit.name == "Walking"
-
-def test_synonym_matching(sample_habits):
-    """Test synonym detection."""
-    # Walking synonyms
-    assert nlp_service.classify_habit_text("I went for a stroll", sample_habits).name == "Walking"
-    assert nlp_service.classify_habit_text("took a walk", sample_habits).name == "Walking"
-
-    # Reading synonyms
-    assert nlp_service.classify_habit_text("read a book", sample_habits).name == "Reading"
-    assert nlp_service.classify_habit_text("I was reading", sample_habits).name == "Reading"
-
-    # Meditation synonyms
-    assert nlp_service.classify_habit_text("I meditated", sample_habits).name == "Meditation"
-
-    # Water synonyms
-    assert nlp_service.classify_habit_text("drank water", sample_habits).name == "Drinking Water"
-    assert nlp_service.classify_habit_text("hydrated", sample_habits).name == "Drinking Water"
-
-def test_no_match_found(sample_habits):
-    """Test when no habit matches the input text."""
-    matched_habit = nlp_service.classify_habit_text("xyz random text", sample_habits)
-    assert matched_habit is None
-
-def test_multi_word_habit_names(sample_habits):
-    """Test matching multi-word habit names."""
-    matched_habit = nlp_service.classify_habit_text("I drank water", sample_habits)
-    assert matched_habit is not None
-    assert matched_habit.name == "Drinking Water"
-
-def test_special_characters_in_input(sample_habits):
-    """Test input with special characters."""
-    matched_habit = nlp_service.classify_habit_text("I did 50 pushups!!!", sample_habits)
-    assert matched_habit is not None
-    assert matched_habit.name == "Pushups"
-
-def test_empty_input(sample_habits):
-    """Test empty input handling."""
-    matched_habit = nlp_service.classify_habit_text("", sample_habits)
-    assert matched_habit is None
-
-def test_very_long_input(sample_habits):
-    """Test very long input text."""
-    long_text = "I went for a very long walk today " * 100  # 600+ chars
-    matched_habit = nlp_service.classify_habit_text(long_text, sample_habits)
-    assert matched_habit is not None
-    assert matched_habit.name == "Walking"
-```
-
-#### Manual Tests
-
-**Test Script: MAN-SVC4-001 - NLP Natural Language Understanding**
-
-**Prerequisites:**
-- Active user
-- Habits: Walking, Reading, Meditation, Pushups, Drinking Water
-
-**Steps:**
-Test the following inputs and verify correct habit detection:
-
-| Input Text | Expected Habit Matched |
-|------------|----------------------|
-| "I went for a 30 minute walk" | Walking |
-| "walked 5000 steps" | Walking |
-| "took a stroll in the park" | Walking |
-| "read 20 pages" | Reading |
-| "finished chapter 5" | Reading |
-| "meditated for 10 minutes" | Meditation |
-| "did 50 pushups" | Pushups |
-| "completed my pushup routine" | Pushups |
-| "drank 8 glasses of water" | Drinking Water |
-| "stayed hydrated" | Drinking Water |
-| "xyz random nonsense" | No match (show error) |
-
-**Expected Result:**
-- NLP correctly identifies habits from natural language
-- Handles variations, synonyms, and context
-- Gracefully handles no match
-
-**Actual Result:** _[To be filled during testing]_
-
-**Pass/Fail:** _[To be marked]_
-
----
-
 ## Phase 3: Repository Layer Tests
 
 ### TC-REPO-001: UserRepository ⚠️ NOT TESTED
@@ -2173,47 +1995,6 @@ Repeat logging "Walking" each day, tracking:
 
 ---
 
-### TC-INT-004: NLP Habit Classification Flow ⚠️ NOT TESTED
-
-#### Manual Tests
-
-**Test Script: MAN-INT4-001 - Custom Text to Habit Logging**
-
-**Prerequisites:**
-- Active user
-- Habits: Walking, Reading, Meditation, Pushups, Drinking Water
-
-**Steps:**
-1. Send `/habit_done`
-2. Tap "Custom Text" button
-3. Type: "I went for a 30 minute walk today"
-4. Verify bot correctly identifies "Walking" and logs it
-5. Check success message shows "Walking" and correct streak
-
-Repeat with:
-- "read 20 pages of a book" → Should log "Reading"
-- "meditated for 10 min" → Should log "Meditation"
-- "did 50 pushups" → Should log "Pushups"
-- "drank 8 glasses of water" → Should log "Drinking Water"
-
-**Failure Case:**
-6. Send `/habit_done`
-7. Tap "Custom Text"
-8. Type: "xyz random nonsense"
-9. Verify bot shows error: "Could not identify habit. Please select from the list:"
-10. Verify keyboard appears with habit buttons
-
-**Expected Result:**
-- NLP successfully matches natural language to habits
-- Logs correct habit automatically
-- Gracefully handles no-match with helpful error
-
-**Actual Result:** _[To be filled during testing]_
-
-**Pass/Fail:** _[To be marked]_
-
----
-
 ## Phase 6: Edge Cases & Error Handling
 
 ### TC-EDGE-001: Boundary Conditions
@@ -2358,11 +2139,6 @@ Repeat with:
 - Run manual tests for language selection
 - Fix any bugs found
 
-**Day 3-4: NLP Service (TC-SVC-004)**
-- Implement automated tests for NLP classification
-- Run manual tests with natural language inputs
-- Tune confidence thresholds if needed
-
 **Day 5: Repository Layer - Users & Habits (TC-REPO-001, TC-REPO-002)**
 - Implement automated tests for UserRepository
 - Implement automated tests for HabitRepository
@@ -2373,8 +2149,7 @@ Repeat with:
 ### Week 2: High Priority Tests
 
 **Day 6-7: Complete Bot Handler Tests (TC-BOT-003)**
-- Implement missing habit_done tests (TC3.6 - TC3.17)
-- Test NLP integration in handlers
+- Implement missing habit_done tests (TC3.10 - TC3.17)
 - Test reward notification flow
 
 **Day 8-9: Repository Layer - Logs & Rewards (TC-REPO-003, TC-REPO-004, TC-REPO-005)**
