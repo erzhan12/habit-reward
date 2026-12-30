@@ -153,7 +153,7 @@ Always use HTML formatting with `parse_mode="HTML"`. Never use Markdown. Escape:
 
 ### Date Formatting Standard
 
-User-facing dates: `"%d %b %Y"` → "09 Dec 2025". Concise, international, unambiguous. Exception: streak-freeze strings use `DD.MM` in the bot (`format_short_date`) and `17 Nov` on the web.
+User-facing dates: `"%d %b %Y"` → "09 Dec 2025". Concise, international, unambiguous. Exception: streak-freeze strings use `DD.MM` in the bot (`format_short_date` in `src/bot/formatters.py`) and `17 Nov` on the web (`_web_date` in `src/web/views/dashboard.py`, `shortDate` in `frontend/src/components/HabitCardContent.vue`).
 
 ## ConversationHandler Pattern Matching
 
@@ -673,7 +673,7 @@ select_reward(effective_no_reward_probability = 100 − reward_chance(s))
 
 **Close codes**: `4401` (unauthenticated), `4403` (bad origin), `4429` (connection limit — both per-user and global), `1008` (message rate limit exceeded). Frontend `TERMINAL_CLOSE_CODES` includes `4401`, `4429`, `1008` to prevent reconnect attempts.
 
-**Rate limit configuration**: Connection and message rate limits are configurable via Django settings with defaults: `WEBSOCKET_CONNECTION_RATE_LIMIT=10`, `WEBSOCKET_CONNECTION_RATE_WINDOW=60`, `WEBSOCKET_MESSAGE_RATE_LIMIT=10`, `WEBSOCKET_MESSAGE_RATE_WINDOW=60`. `settings.py` does not read these or `TRUST_PROXY_HEADERS` from the environment, so the lines in `.env.example` have no effect until it does (client IP behind Caddy: issue #169).
+**Rate limit configuration**: Connection and message rate limits are read from the environment in `src/habit_reward_project/settings.py`, with defaults: `WEBSOCKET_CONNECTION_RATE_LIMIT=10`, `WEBSOCKET_CONNECTION_RATE_WINDOW=60`, `WEBSOCKET_MESSAGE_RATE_LIMIT=10`, `WEBSOCKET_MESSAGE_RATE_WINDOW=60`. They must be positive integers, or startup fails. To change one in production, add it to `environment:` in `deployment/docker/docker-compose.yml`; a value only in `.env` does not reach the container. `TRUST_PROXY_HEADERS` is not read from the environment; the client IP behind Caddy is issue #169.
 
 **Multi-process warning**: `_warn_if_multiprocess()` in `websocket.py` logs a warning on startup if `settings.WEB_CONCURRENCY > 1` — in-memory rate limiters are per-process and effective limits multiply by worker count.
 

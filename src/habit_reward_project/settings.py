@@ -343,6 +343,21 @@ TRUST_X_FORWARDED_FOR = env.bool('TRUST_X_FORWARDED_FOR', default=False)
 # See src/web/services/web_login_service/cache_operations.py.
 CACHE_FAILURE_THRESHOLD = env.int('CACHE_FAILURE_THRESHOLD', default=5)
 
+# WebSocket rate limits (src/realtime/websocket.py): connection attempts per IP
+# and messages per user, each within a window in seconds. Zero would lock everyone
+# out (limit) or switch the limiter off (window), so startup fails instead.
+def _positive_int(name: str, default: int) -> int:
+    value = env.int(name, default=default)
+    if value < 1:
+        raise ImproperlyConfigured(f'{name} must be a positive integer, got {value}.')
+    return value
+
+
+WEBSOCKET_CONNECTION_RATE_LIMIT = _positive_int('WEBSOCKET_CONNECTION_RATE_LIMIT', default=10)
+WEBSOCKET_CONNECTION_RATE_WINDOW = _positive_int('WEBSOCKET_CONNECTION_RATE_WINDOW', default=60)
+WEBSOCKET_MESSAGE_RATE_LIMIT = _positive_int('WEBSOCKET_MESSAGE_RATE_LIMIT', default=10)
+WEBSOCKET_MESSAGE_RATE_WINDOW = _positive_int('WEBSOCKET_MESSAGE_RATE_WINDOW', default=60)
+
 # Shared cache backend. Web login sets wl_pending:* in the API process; the bot
 # process clears it on Confirm/Deny. LocMemCache is per-process, so local dev
 # with separate `make api` + `make bot` would poll "pending" forever after confirm.

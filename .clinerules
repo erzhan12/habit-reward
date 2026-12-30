@@ -4,6 +4,7 @@ Read `AGENTS.md` and the files in `.claude/rules/`. They are the project's instr
 
 The essentials, in case those files are not loaded:
 
+- Stack: Django and FastAPI backend, Vue 3 frontend (Inertia.js), Telegram bot, Python 3.13.
 - Run Python through `uv run`; add packages with `uv add`.
-- User-facing bot strings come from `msg()` in `src/bot/messages.py`; Telegram messages use HTML, not Markdown.
+- User-facing bot strings come from `msg()` in `src/bot/messages.py`; every string needs English, Russian and Kazakh (en, ru, kk). Telegram messages use HTML, not Markdown.
 - Before committing, run `make lint` and `make test`.

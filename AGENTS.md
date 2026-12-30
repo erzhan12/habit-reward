@@ -16,7 +16,7 @@ Run `make sync` once per environment to install dependencies through `uv`. `make
 Target Python 3.13 with PEP 8 spacing (4 spaces, 100-char soft wrap). Favor descriptive snake_case for modules, functions, and variables; constants stay upper snake case. All user-facing strings originate from `src/bot/messages.py`, and bot handlers must follow the validation flow documented in `RULES.md`. Keep side effects isolated to `src/bot/`, leaving `src/services/` portable. Apply type hints on new or modified code paths.
 
 ## Testing Guidelines
-Pytest with `pytest-asyncio` drives the suite. Co-locate tests with their subject module using the `tests/<package>/test_<feature>.py` naming pattern. Run `uv run pytest tests/` locally before opening a PR; `uv run pytest --cov=src tests/` adds a coverage report. Mock Telegram dependencies via fixtures instead of hitting live services.
+Pytest with `pytest-asyncio` drives the suite. Put tests for a `src/` package in `tests/<package>/test_<feature>.py`; tests that cross packages may sit flat in `tests/`. Run `uv run pytest tests/` locally before opening a PR; `uv run pytest --cov=src tests/` adds a coverage report. Mock Telegram dependencies via fixtures instead of hitting live services.
 
 ## Commit & Pull Request Guidelines
 Commits use imperative Conventional Commit subjects (`fix: handle reward rollover`). Keep messages under ~72 characters and describe the why in the body when needed. PRs should outline business context, enumerate validation steps (e.g., `make lint`, `uv run pytest tests/`), link related issues or docs, and attach screenshots or bot transcript snippets for UI or conversational updates.
