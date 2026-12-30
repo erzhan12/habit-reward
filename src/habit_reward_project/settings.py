@@ -251,12 +251,6 @@ else:
     TELEGRAM_WEBHOOK_URL = env('TELEGRAM_WEBHOOK_URL', default=None)
     ALLOWED_HOSTS = ALLOWED_HOSTS_BASE
 
-# LLM Configuration
-NLP_ENABLED = env.bool('NLP_ENABLED', default=False)  # Set to True to enable NLP/AI features
-LLM_PROVIDER = env('LLM_PROVIDER', default='openai')  # e.g., "openai", "anthropic", "ollama"
-LLM_MODEL = env('LLM_MODEL', default='gpt-3.5-turbo')  # e.g., "gpt-4", "claude-3-sonnet"
-LLM_API_KEY = env('LLM_API_KEY', default=None)  # API key for the LLM provider
-
 # Optional: Default User Configuration
 DEFAULT_USER_TELEGRAM_ID = env('DEFAULT_USER_TELEGRAM_ID', default=None)
 

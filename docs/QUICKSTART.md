@@ -29,11 +29,6 @@ uv sync
    # Get from @BotFather on Telegram
    TELEGRAM_BOT_TOKEN=123456789:XXXXXXXXXXXXXXXXXXXXXXXXXXX
 
-   # LLM Configuration
-   LLM_PROVIDER=openai  # or "anthropic", "ollama", etc.
-   LLM_MODEL=gpt-3.5-turbo  # or "gpt-4", "claude-3-sonnet", etc.
-   LLM_API_KEY=sk-XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX  # Get from https://platform.openai.com/api-keys
-
    # Optional: Your Telegram ID (get from @userinfobot)
    DEFAULT_USER_TELEGRAM_ID=123456789
    ```

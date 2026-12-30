@@ -36,11 +36,6 @@ services:
       DJANGO_SUPERUSER_EMAIL: ${DJANGO_SUPERUSER_EMAIL:-admin@example.com}
       DJANGO_SUPERUSER_PASSWORD: ${DJANGO_SUPERUSER_PASSWORD:-}
 
-      # Optional: AI/LLM Configuration
-      LLM_PROVIDER: ${LLM_PROVIDER:-openai}
-      LLM_MODEL: ${LLM_MODEL:-gpt-3.5-turbo}
-      LLM_API_KEY: ${LLM_API_KEY:-}
-
       # Optional: Application Settings
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
       SUPPORTED_LANGUAGES: ${SUPPORTED_LANGUAGES:-en,ru,kk}

@@ -43,7 +43,7 @@ def test_special_characters_survive_single_quoted() -> None:
 def test_every_key_written_in_order_and_missing_ones_empty() -> None:
     values = parse(mod.render(BASE))
     assert list(values) == list(mod.KEYS)
-    assert values["LLM_API_KEY"] == ""
+    assert values["DJANGO_SUPERUSER_EMAIL"] == ""
 
 
 @pytest.mark.parametrize("key", sorted(mod.REQUIRED))
@@ -77,8 +77,8 @@ def test_trailing_newline_is_dropped() -> None:
 @pytest.mark.parametrize("bad", ["it's", "a\nb", "a\rb", "ends\\"])
 def test_unwritable_value_fails_without_echoing_it(bad: str) -> None:
     with pytest.raises(mod.EnvFileError) as exc:
-        mod.render({**BASE, "LLM_API_KEY": bad})
-    assert "LLM_API_KEY" in str(exc.value)
+        mod.render({**BASE, "DJANGO_SUPERUSER_EMAIL": bad})
+    assert "DJANGO_SUPERUSER_EMAIL" in str(exc.value)
     assert bad not in str(exc.value)
 
 

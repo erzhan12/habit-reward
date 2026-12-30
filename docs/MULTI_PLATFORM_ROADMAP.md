@@ -191,8 +191,7 @@ src/
 │   ├── services/             # Business logic (keep existing)
 │   │   ├── streak_service.py
 │   │   ├── reward_service.py
-│   │   ├── habit_service.py
-│   │   └── nlp_service.py
+│   │   └── habit_service.py
 │   └── utils/                # Shared utilities
 │
 ├── adapters/                 # Platform-specific implementations

@@ -185,7 +185,7 @@ All handlers MUST include info-level logging. Use `logger = logging.getLogger(__
 **Emoji Legend** (use consistently):
 - 📨 Incoming message | 🖱️ Callback/click | ✏️ Text input | 🎯 Selection
 - 🎁 Claim reward | 🔄 Status change | 📝 Parameters | 🔍 Query results
-- 🤖 AI/NLP | ⚙️ Processing | ✅ Success | 🔥 Streak | ℹ️ Info
+- ⚙️ Processing | ✅ Success | 🔥 Streak | ℹ️ Info
 - ⚠️ Warning | ❌ Error | 📤 Outgoing response
 
 ## Repository Pattern
@@ -245,7 +245,7 @@ def _get_pieces_required_safe(self):
 
 ## Service Layer
 
-Business logic in `src/services/`: `habit_service.py`, `streak_service.py`, `reward_service.py`, `nlp_service.py`, `audit_log_service.py`. Services coordinate between repositories — no direct DB calls.
+Business logic in `src/services/`: `habit_service.py`, `streak_service.py`, `reward_service.py`, `audit_log_service.py`. Services coordinate between repositories — no direct DB calls.
 
 ### Multi-User Service Pattern
 
@@ -255,10 +255,6 @@ Service methods require `user_id`. Always: get user → pass `user.id` to servic
 user = await maybe_await(user_repository.get_by_telegram_id(telegram_id))
 habits = await maybe_await(habit_service.get_all_active_habits(user.id))
 ```
-
-### NLP Service Optional Pattern
-
-NLP is off by default. It needs `NLP_ENABLED=True`, `LLM_PROVIDER=openai` (the only provider implemented) and `LLM_API_KEY`; otherwise `classify_habit_from_text()` returns an empty list. `deployment/docker/docker-compose.yml` does not pass `NLP_ENABLED`, so it is off in production.
 
 ### Streak Service Pattern
 

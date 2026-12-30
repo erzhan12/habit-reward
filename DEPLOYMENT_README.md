@@ -243,7 +243,6 @@ Done! 🎉
 
 ### Optional
 - [ ] Domain name (~$12/year) - or use free subdomain
-- [ ] OpenAI API key (for AI habit classification)
 
 ---
 

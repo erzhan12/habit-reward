@@ -507,11 +507,6 @@
    SSH_USER=deploy
    SSH_PRIVATE_KEY=<paste-the-entire-private-key-from-step-3.5>
    DEPLOY_PATH=/home/deploy/habit_reward_bot
-
-   # Optional: AI/LLM (if you have OpenAI account)
-   LLM_PROVIDER=openai
-   LLM_MODEL=gpt-3.5-turbo
-   LLM_API_KEY=<your-openai-api-key>  # or leave empty
    ```
 
 ### Step 6.2: Add Secrets to GitHub
@@ -544,9 +539,6 @@
    - `SSH_USER`
    - `SSH_PRIVATE_KEY`
    - `DEPLOY_PATH`
-   - `LLM_PROVIDER` (optional)
-   - `LLM_MODEL` (optional)
-   - `LLM_API_KEY` (optional)
 
 4. **Verify all secrets are added:**
    - You should see all secret names listed
