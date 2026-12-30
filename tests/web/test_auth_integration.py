@@ -84,8 +84,11 @@ class TestFullLoginFlow:
         assert status == WebLoginRequest.Status.PENDING.value
 
         # Step 3: Simulate bot confirmation (as if user pressed Confirm)
-        updated = call_async(repo.update_status(token, WebLoginRequest.Status.CONFIRMED.value))
+        updated = WebLoginRequest.objects.filter(
+            token=token, status=WebLoginRequest.Status.PENDING.value
+        ).update(status=WebLoginRequest.Status.CONFIRMED.value)
         assert updated == 1
+        repo.clear_login_cache_keys(token)
 
         # Step 4: Poll status — should be confirmed
         with patch("src.web.services.web_login_service.asyncio.sleep", new_callable=AsyncMock):
@@ -446,13 +449,11 @@ class TestConcurrentLoginRequests:
         from django.db import transaction as db_transaction
 
         from src.core.models import WebLoginRequest
-        from src.core.repositories import WebLoginRequestRepository
         from src.web.services.web_login_service import WebLoginService
         from src.web.utils.sync import call_async
 
         cache.clear()
         svc = WebLoginService()
-        repo = WebLoginRequestRepository()
         expires_at = datetime.now(timezone.utc) + timedelta(minutes=5)
 
         # Create first pending request
@@ -485,7 +486,9 @@ class TestConcurrentLoginRequests:
         assert req2.status == WebLoginRequest.Status.PENDING.value
 
         # Confirm second request and complete login — should succeed
-        call_async(repo.update_status("concurrent_token_2", WebLoginRequest.Status.CONFIRMED.value))
+        WebLoginRequest.objects.filter(
+            token="concurrent_token_2", status=WebLoginRequest.Status.PENDING.value
+        ).update(status=WebLoginRequest.Status.CONFIRMED.value)
         user = call_async(svc.complete_login("concurrent_token_2"))
         assert user is not None
         assert user.id == concurrent_user.id
