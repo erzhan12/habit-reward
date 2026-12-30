@@ -26,7 +26,7 @@ Branch `feature/0050-review-p2` (worktree `.claude/worktrees/0050-review-p2`).
 - [x] FlashMessages: stable per-message ids as keys; one hide timer, so a newer batch is not cleared by the older batch's timer (`FlashMessages.spec.js`)
 - [x] CalendarGrid day buttons: `aria-expanded` + `aria-controls` for the History day detail instead of `aria-pressed` (`CalendarGrid.spec.js`)
 
-## Done: Feature 0049 UI upgrade (reward chance visibility + design fixes)
+## Done, owner review open: Feature 0049 UI upgrade (reward chance visibility + design fixes)
 
 Plan: `docs/features/0049_PLAN.md`. Branch `feature/0049-ui-upgrade` (worktree `.claude/worktrees/0049-ui-upgrade`).
 
@@ -48,7 +48,7 @@ Plan: `docs/features/0049_PLAN.md`. Branch `feature/0049-ui-upgrade` (worktree `
 - [x] 14 Analytics: drop "Available days"
 - [x] 15 Reduced motion + tap sizes
 - [x] 16 RULES.md + project.md
-- [ ] Owner review in the browser; commit / PR only on explicit instruction
+- [ ] Owner review in the browser
 
 ## Done: Feature 0048 PR A (formula + launch reset)
 
@@ -60,7 +60,7 @@ Plan: `docs/features/0048_PLAN.md`. Branch `feature/0048-streak-chance-formula`.
 - [x] Dashboard: chance from stored snapshot if completed today, else `calculate_reward_chance(next_streak)`; drop `Nw ·` badge
 - [x] Bot: hide "No Reward Probability" setting, stale button answers with deprecation notice; weight prompt relabelled
 - [x] Docs: README, RULES.md, `.env*.example`, TEST_CASES
-- [ ] Deploy env files (`docker-compose.yml`, `deploy-caddy.yml`; `.env.production` removed in YER-239) still set the removed vars: optional `chore`, harmless (only a DeprecationWarning)
+- Deploy env files still set the removed vars (harmless): moved to issue #194
 
 ## Done: Feature 0048 PR B (streak freeze)
 

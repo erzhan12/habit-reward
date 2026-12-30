@@ -1,9 +1,12 @@
-"""`manage.py <cmd>` and `scripts/...` references in active docs exist (issue #181).
+"""Commands and files named in active docs exist (issues #181, #191).
+
+Checked: `manage.py <cmd>`, `scripts/...`, `make <target>` and Markdown files
+under `.claude/rules/`, `.claude/commands/` and `.claude/agents/`.
 
 Docs drift when a command is renamed or a script moves (README named the
 nonexistent `cleanup_expired_web_logins`, deployment docs kept `scripts/...`
 after the scripts moved to `deployment/scripts/`). This test scans the active
-Markdown docs and fails on a reference that points to nothing.
+Markdown docs and `.clinerules`, and fails on a reference that points to nothing.
 
 Historical records are skipped: feature plans and reviews under
 `docs/features/`, the `docs/simple-deployment/` plan, and `TODO.md`, which
@@ -47,6 +50,11 @@ MANAGE_RE = re.compile(r"manage\.py\s+([a-z][a-z0-9_]*)")
 # Not preceded by a word character, `.`, `-` or `/`, so `deployment/scripts/x`
 # is matched as a whole and `myscripts/x` is not matched.
 SCRIPT_RE = re.compile(r"(?<![\w/.-])\.?/?((?:deployment/)?scripts/[A-Za-z0-9_./-]*[A-Za-z0-9_/-])")
+# Only commands: `make x` in inline code, or a line of a code block that starts with it.
+MAKE_INLINE_RE = re.compile(r"`make ([a-z][a-z0-9_-]*)")
+MAKE_LINE_RE = re.compile(r"^\s*(?:\$ )?make ([a-z][a-z0-9_-]*)")
+MAKE_TARGET_RE = re.compile(r"^([a-zA-Z0-9_-]+):(?!=)", re.MULTILINE)
+CLAUDE_FILE_RE = re.compile(r"\.claude/(?:rules|commands|agents)/[\w-]+\.md")
 FENCE_RE = re.compile(r"^\s*(```|~~~)")
 CD_RE = re.compile(r"^\s*cd\s+(\S+)")
 SERVER_DIR = "/home/deploy/habit_reward_bot"
@@ -54,7 +62,7 @@ SERVER_DIR = "/home/deploy/habit_reward_bot"
 
 def _active_docs() -> list[str]:
     files = subprocess.run(
-        ["git", "ls-files", "-z", "*.md"], cwd=ROOT, check=True, capture_output=True, text=True
+        ["git", "ls-files", "-z", "*.md", ".clinerules"], cwd=ROOT, check=True, capture_output=True, text=True
     ).stdout.split("\0")
     files = [f for f in files if f]
     return [
@@ -72,6 +80,10 @@ def _project_commands() -> set[str]:
     }
 
 
+def _make_targets() -> set[str]:
+    return set(MAKE_TARGET_RE.findall((ROOT / "Makefile").read_text(encoding="utf-8")))
+
+
 def _script_exists(ref: str, doc: str, cwd: str | None) -> bool:
     candidates = [ROOT / ref, (ROOT / doc).parent / ref]
     if cwd == "deployment":
@@ -85,6 +97,7 @@ def _script_exists(ref: str, doc: str, cwd: str | None) -> bool:
 
 def _problems() -> tuple[list[str], int]:
     commands = DJANGO_BUILTIN_COMMANDS | _project_commands()
+    make_targets = _make_targets()
     problems: list[str] = []
     checked = 0
     for doc in _active_docs():
@@ -103,6 +116,15 @@ def _problems() -> tuple[list[str], int]:
                 checked += 1
                 if m.group(1) not in commands:
                     problems.append(f"{doc}:{lineno}: manage.py {m.group(1)} is not a known command")
+            make_refs = MAKE_LINE_RE.findall(line) if in_fence else MAKE_INLINE_RE.findall(line)
+            for target in make_refs:
+                checked += 1
+                if target not in make_targets:
+                    problems.append(f"{doc}:{lineno}: make {target} is not a Makefile target")
+            for ref in CLAUDE_FILE_RE.findall(line):
+                checked += 1
+                if not (ROOT / ref).exists():
+                    problems.append(f"{doc}:{lineno}: {ref} does not exist")
             for m in SCRIPT_RE.finditer(line):
                 ref = m.group(1)
                 # A glob or a prefix of one (`scripts/deploy*.sh`) names no single file.
