@@ -129,24 +129,6 @@ class TestLoginRaceConditions:
             expires_at=datetime.now(timezone.utc) + timedelta(minutes=5),
         )
 
-    def test_update_status_atomic_only_first_call_succeeds(self, pending_request):
-        """update_status uses UPDATE WHERE status='pending' — the second call
-        must return 0 because the status is no longer 'pending'."""
-        from src.core.repositories import WebLoginRequestRepository
-        from src.web.utils.sync import call_async
-
-        repo = WebLoginRequestRepository()
-        token = pending_request.token
-
-        first = call_async(repo.update_status(token, "confirmed"))
-        second = call_async(repo.update_status(token, "confirmed"))
-
-        assert first == 1
-        assert second == 0
-
-        pending_request.refresh_from_db()
-        assert pending_request.status == "confirmed"
-
     def test_mark_as_used_atomic_only_first_call_succeeds(self, confirmed_request):
         """mark_as_used uses UPDATE WHERE status='confirmed' — the second call
         must return 0 because the status is now 'used'."""
@@ -186,6 +168,7 @@ class TestLoginRaceConditions:
     def test_new_login_request_invalidates_previous(self, login_user):
         """Creating a second login request for the same user sets the first to 'denied'."""
         from src.core.repositories import WebLoginRequestRepository
+        from src.web.services.web_login_service import create_login_request_with_retry
         from src.web.utils.sync import call_async
 
         repo = WebLoginRequestRepository()
@@ -197,13 +180,13 @@ class TestLoginRaceConditions:
         ))
         assert first.status == "pending"
 
-        # Invalidate + create second (mimics _process_login_request)
-        call_async(repo.invalidate_pending_for_user(login_user.id))
-        call_async(repo.create(
-            user_id=login_user.id,
-            token="second_token_222",
-            expires_at=datetime.now(timezone.utc) + timedelta(minutes=5),
-        ))
+        # Production path: creating a new request denies the user's pending ones
+        create_login_request_with_retry(
+            login_user.id,
+            "second_token_222",
+            datetime.now(timezone.utc) + timedelta(minutes=5),
+            None,
+        )
 
         first.refresh_from_db()
         assert first.status == "denied"
@@ -241,17 +224,6 @@ class TestLoginRaceConditions:
         pending_request.refresh_from_db()
         assert pending_request.status == "pending"
 
-    def test_update_status_rejects_confirmed_token(self, confirmed_request):
-        """update_status only works on pending tokens, not confirmed ones."""
-        from src.core.repositories import WebLoginRequestRepository
-        from src.web.utils.sync import call_async
-
-        repo = WebLoginRequestRepository()
-        updated = call_async(repo.update_status(confirmed_request.token, "denied"))
-        assert updated == 0
-
-        confirmed_request.refresh_from_db()
-        assert confirmed_request.status == "confirmed"
 
 
 class TestLoginRaceConditionsPolling(TestLoginRaceConditions):
@@ -286,9 +258,13 @@ class TestLoginRaceConditionsPolling(TestLoginRaceConditions):
             status = call_async(svc.check_status("race_poll_token"))
         assert status == WebLoginRequest.Status.PENDING.value
 
-        # Simulate bot confirmation
-        updated = call_async(repo.update_status("race_poll_token", WebLoginRequest.Status.CONFIRMED.value))
+        # Simulate bot confirmation (the handler transitions pending -> confirmed
+        # and clears the token's cache keys)
+        updated = WebLoginRequest.objects.filter(
+            token="race_poll_token", status=WebLoginRequest.Status.PENDING.value
+        ).update(status=WebLoginRequest.Status.CONFIRMED.value)
         assert updated == 1
+        repo.clear_login_cache_keys("race_poll_token")
 
         # Poll again — should now be confirmed (not stuck on pending)
         with patch("src.web.services.web_login_service.asyncio.sleep", new_callable=AsyncMock):

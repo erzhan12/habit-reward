@@ -329,12 +329,6 @@ class HabitRepository:
             raise ValueError("freeze_count is changed only through FreezeService")
         Habit.objects.filter(pk=int(habit_id)).update(**updates)
 
-    async def try_consume_freeze(self, habit_id: int | str) -> bool:
-        return await sync_to_async(self.try_consume_freeze_sync)(habit_id)
-
-    async def try_grant_freeze(self, habit_id: int | str, max_count: int) -> bool:
-        return await sync_to_async(self.try_grant_freeze_sync)(habit_id, max_count)
-
 
 class RewardRepository:
     """Reward repository using Django ORM."""
@@ -601,12 +595,6 @@ class RewardProgressRepository:
             ).select_related("reward", "user").order_by("reward__name")
         )
         return [self._attach_cached_pieces_required(p) for p in claimed_list]
-
-    async def decrement_pieces_earned(
-        self, user_id: int | str, reward_id: int | str
-    ) -> RewardProgress | None:
-        """Decrement pieces_earned by one and reset claimed when necessary."""
-        return await sync_to_async(self.decrement_pieces_earned_sync)(user_id, reward_id)
 
     async def create(self, progress: RewardProgress | dict) -> RewardProgress:
         """Create new progress entry.
@@ -1146,63 +1134,6 @@ class HabitLogRepository:
             queryset.values("last_completed_date").annotate(count=Count("id")).order_by("last_completed_date")
         )
 
-    async def get_longest_streak_in_range(
-        self,
-        user_id: int | str,
-        habit_id: int,
-        start_date: date,
-        end_date: date,
-    ) -> int:
-        """Get the maximum streak_count from logs in a date range for a habit.
-
-        Args:
-            user_id: User primary key
-            habit_id: Habit primary key
-            start_date: Start of range (inclusive)
-            end_date: End of range (inclusive)
-
-        Returns:
-            Maximum streak count, or 0 if no logs found
-        """
-        user_pk = int(user_id) if isinstance(user_id, str) else user_id
-        result = await sync_to_async(
-            HabitLog.objects.filter(
-                user_id=user_pk,
-                habit_id=habit_id,
-                last_completed_date__gte=start_date,
-                last_completed_date__lte=end_date,
-            ).aggregate
-        )(max_streak=Max("streak_count"))
-        return result["max_streak"] or 0
-
-    async def get_total_completions_in_range(
-        self,
-        user_id: int | str,
-        habit_id: int,
-        start_date: date,
-        end_date: date,
-    ) -> int:
-        """Get total number of completions for a habit in a date range.
-
-        Args:
-            user_id: User primary key
-            habit_id: Habit primary key
-            start_date: Start of range (inclusive)
-            end_date: End of range (inclusive)
-
-        Returns:
-            Total completion count
-        """
-        user_pk = int(user_id) if isinstance(user_id, str) else user_id
-        return await sync_to_async(
-            HabitLog.objects.filter(
-                user_id=user_pk,
-                habit_id=habit_id,
-                last_completed_date__gte=start_date,
-                last_completed_date__lte=end_date,
-            ).count
-        )()
-
 
     async def get_longest_streaks_in_range_bulk(
         self,
@@ -1403,34 +1334,6 @@ class AuthCodeRepository:
             device_info=device_info,
         )
 
-    async def get_valid_code(
-        self, user_id: int | str, code: str
-    ) -> AuthCode | None:
-        """Get a valid (not used, not expired) code for user.
-
-        Args:
-            user_id: User primary key
-            code: 6-digit code string
-
-        Returns:
-            AuthCode instance if valid, None otherwise
-        """
-        from datetime import datetime, timezone
-
-        try:
-            user_pk = int(user_id) if isinstance(user_id, str) else user_id
-            now = datetime.now(timezone.utc)
-            return await sync_to_async(
-                AuthCode.objects.select_related("user").get
-            )(
-                user_id=user_pk,
-                code=code,
-                used=False,
-                expires_at__gt=now,
-            )
-        except AuthCode.DoesNotExist:
-            return None
-
     async def verify_and_consume_code(
         self, user_id: int | str, code: str
     ) -> AuthCode | None:
@@ -1520,19 +1423,6 @@ class AuthCodeRepository:
         
         await sync_to_async(auth_code.save)()
         return True
-
-    async def mark_used(self, code_id: int | str) -> AuthCode:
-        """Mark an auth code as used.
-
-        Args:
-            code_id: AuthCode primary key
-
-        Returns:
-            Updated AuthCode instance
-        """
-        pk = int(code_id) if isinstance(code_id, str) else code_id
-        await sync_to_async(AuthCode.objects.filter(pk=pk).update)(used=True)
-        return await sync_to_async(AuthCode.objects.get)(pk=pk)
 
     async def update_telegram_message_id(
         self, code_id: int | str, telegram_message_id: int
@@ -1776,19 +1666,6 @@ class WebLoginRequestRepository:
         except WebLoginRequest.DoesNotExist:
             return None
 
-    async def update_status(self, token: str, status: str) -> int:
-        """Update the status of a web login request.
-
-        Returns:
-            Number of rows updated (0 or 1)
-        """
-        updated = await sync_to_async(
-            WebLoginRequest.objects.filter(token=token, status=WebLoginRequest.Status.PENDING.value).update
-        )(status=status)
-        if updated:
-            await sync_to_async(self.clear_login_cache_keys)(token)
-        return updated
-
     async def mark_as_used(self, token: str) -> int:
         """Atomically mark a confirmed request as used with row-level locking.
 
@@ -1829,17 +1706,6 @@ class WebLoginRequestRepository:
             WebLoginRequest.objects.filter(pk=pk).update
         )(telegram_message_id=telegram_message_id)
 
-    async def invalidate_pending_for_user(self, user_id: int | str) -> int:
-        """Invalidate all pending requests for a user (when new one is created).
-
-        Returns:
-            Number of requests invalidated
-        """
-        user_pk = int(user_id) if isinstance(user_id, str) else user_id
-        return await sync_to_async(
-            WebLoginRequest.objects.filter(user_id=user_pk, status=WebLoginRequest.Status.PENDING.value).update
-        )(status=WebLoginRequest.Status.DENIED.value)
-
     async def delete_expired(self) -> int:
         """Delete all expired login requests.
 
@@ -1853,18 +1719,6 @@ class WebLoginRequestRepository:
             WebLoginRequest.objects.filter(expires_at__lt=now).delete
         )()
         return deleted
-
-    async def get_by_token_lightweight(self, token: str) -> WebLoginRequest | None:
-        """Get a web login request by token WITHOUT select_related('user').
-
-        Suitable for bot callback handling where the user object is only
-        needed later for telegram_id comparison (accessed via the cached
-        FK from select_related on the full fetch path).
-        """
-        try:
-            return await sync_to_async(WebLoginRequest.objects.get)(token=token)
-        except WebLoginRequest.DoesNotExist:
-            return None
 
     @staticmethod
     def create_ip_binding(token: str, ip_address: str, expires_at) -> LoginTokenIpBinding:

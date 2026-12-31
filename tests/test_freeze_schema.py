@@ -71,12 +71,6 @@ def test_try_consume_never_below_zero(habit):
     assert habit.freeze_count == 0
 
 
-@pytest.mark.asyncio
-async def test_async_cas_wrappers(habit):
-    assert await habit_repository.try_grant_freeze(habit.id, 1) is True
-    assert await habit_repository.try_consume_freeze(habit.id) is True
-
-
 def test_lock_for_update_returns_habit(habit):
     with transaction.atomic():
         locked = habit_repository.lock_for_update_sync(habit.id)
