@@ -2198,7 +2198,7 @@ Repeat logging "Walking" each day, tracking:
 
 **Day 20: Bug Fixes & Documentation**
 - Fix any bugs discovered during testing
-- Update RULES.md with findings
+- Update the matching file in `.claude/rules/` with findings
 - Document any new patterns or pitfalls
 
 ---
@@ -2342,5 +2342,5 @@ Relevant log output
 2. Set up test environment
 3. Begin Week 1 implementation
 4. Track progress in test results spreadsheet
-5. Update RULES.md with findings
+5. Update the matching file in `.claude/rules/` with findings
 

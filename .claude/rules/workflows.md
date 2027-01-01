@@ -15,6 +15,11 @@ uv run ruff check src/ tests/ --fix     # Auto-fix
 Rules are pinned in `pyproject.toml` (`[tool.ruff.lint] select`); `make lint` and CI
 (`.github/workflows/ci.yml`, every PR and the deploy test gate) use the same config.
 
+## Before committing
+Run tests → self-review → fix → re-run → repeat until clean. Common issues:
+unused imports, ambiguous variable names (`l`, `O`, `I`), PEP 8 whitespace. Background agents
+copy-paste full import blocks, so always review their changes for unused imports.
+
 ## Test
 ```bash
 uv run pytest tests/ -v                         # All tests

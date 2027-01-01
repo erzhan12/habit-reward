@@ -1,6 +1,6 @@
 # Project-specific rules for Claude/Cursor AI
 
-Read `AGENTS.md` and the files in `.claude/rules/`. They are the project's instructions for every agent.
+Read `AGENTS.md`, then the files in `.claude/rules/` that its "Rules" table lists for the area you change. They are the project's instructions for every agent.
 
 The essentials, in case those files are not loaded:
 

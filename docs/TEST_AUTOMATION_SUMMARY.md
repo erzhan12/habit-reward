@@ -301,7 +301,7 @@ Use TEST_CASES.md as your manual testing guide. Automated tests cover the **busi
 ## 📖 References
 
 - **Test File**: [tests/test_bot_handlers.py](../tests/test_bot_handlers.py)
-- **RULES.md**: [Development patterns and testing guidelines](../RULES.md)
+- **Rules**: [Testing rules](../.claude/rules/testing.md), [bot rules](../.claude/rules/bot.md)
 - **TEST_CASES.md**: [Complete manual test case documentation](TEST_CASES.md)
 
 ---
