@@ -570,7 +570,7 @@ Use repositories with `run_sync_or_async` in sync Django views. In tests, mock `
 - `CheckConstraint` (`user_telegram_username_format`) enforces format at DB level (bypasses `save()`).
 
 ### IP & Proxy
-- Client IP: always `REMOTE_ADDR` (`websocket.client` in FastAPI). uvicorn sets it from X-Forwarded-For for the peers in `FORWARDED_ALLOW_IPS` (`docker-compose.yml`). Never read the header in app code: clients can forge it.
+- Client IP: always `REMOTE_ADDR` (`websocket.client` in FastAPI). uvicorn sets it from X-Forwarded-For for the peers in `FORWARDED_ALLOW_IPS` (`docker-compose.yml`). Caddy fills the header from `Cf-Connecting-Ip` for requests from Cloudflare's ranges, otherwise from the peer. Never read these headers in app code: clients can forge them.
 - `_anonymize_ip()`: 64-bit SHA-256 prefix for GDPR-safe logging.
 
 ### Timing & Caching

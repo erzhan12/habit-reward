@@ -70,7 +70,7 @@ All authentication endpoints are rate-limited per IP via `django-ratelimit`:
 
 ### X-Forwarded-For Trust
 
-The app uses `REMOTE_ADDR` as the client IP and never reads `X-Forwarded-For` itself. uvicorn sets `REMOTE_ADDR` from that header only for the peers listed in `FORWARDED_ALLOW_IPS` (default: localhost). Production lists the private ranges in `docker-compose.yml`, so that Caddy on the Docker network is trusted; Caddy replaces any value the client sent, and port 8000 is not published.
+The app uses `REMOTE_ADDR` as the client IP and never reads `X-Forwarded-For` itself. uvicorn sets `REMOTE_ADDR` from that header only for the peers listed in `FORWARDED_ALLOW_IPS` (default: localhost). Production lists the private ranges in `docker-compose.yml`, so that Caddy on the Docker network is trusted; Caddy replaces any value the client sent, and port 8000 is not published. The domain is proxied by Cloudflare, so Caddy takes the visitor's address from `Cf-Connecting-Ip`, but only when the request comes from Cloudflare's ranges (listed in `deployment/caddy/Caddyfile`).
 
 ### Input Validation
 

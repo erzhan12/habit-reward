@@ -16,7 +16,9 @@ from django.core.cache import cache
 
 from src.realtime.websocket import _get_client_ip
 
-COMPOSE_FILE = Path(__file__).parents[1] / "deployment/docker/docker-compose.yml"
+DEPLOYMENT = Path(__file__).parents[1] / "deployment"
+COMPOSE_FILE = DEPLOYMENT / "docker/docker-compose.yml"
+CADDYFILE = DEPLOYMENT / "caddy/Caddyfile"
 # Address the production app logged for requests that came through Caddy.
 CADDY = "172.18.0.3"
 VISITOR_A = "203.0.113.10"
@@ -130,3 +132,13 @@ def test_one_visitor_cannot_use_up_the_login_limit_of_another(behind_uvicorn):
     assert 429 not in first_visitor[:STATUS_LIMIT]
     assert first_visitor[STATUS_LIMIT] == 429
     assert second_visitor != 429
+
+
+def test_caddy_sends_the_visitor_address_and_not_the_one_of_cloudflare():
+    """Cloudflare's servers change between requests, which would break the IP binding."""
+    site = re.search(r"^habitreward\.org \{\n(.*?)^\}", CADDYFILE.read_text(), re.M | re.S)[1]
+
+    assert re.search(r"^ +@cloudflare remote_ip (\S+/\d+ ?){22}$", site, re.M)
+    assert "vars visitor_ip {remote_host}\n" in site
+    assert "vars @cloudflare visitor_ip {header.Cf-Connecting-Ip}\n" in site
+    assert "header_up X-Forwarded-For {vars.visitor_ip}\n" in site
