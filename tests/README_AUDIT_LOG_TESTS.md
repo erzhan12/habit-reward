@@ -80,7 +80,6 @@ uv run pytest --cov=src.services.audit_log_service tests/test_audit_logs.py -v
 ### Randomness Handling
 - All tests mock `reward_service.select_reward()` to eliminate randomness
 - This ensures deterministic, repeatable test results
-- See `RULES.md` for details on testing strategies for randomness
 
 ## 🔧 Troubleshooting
 
@@ -129,7 +128,7 @@ uv run pytest tests/test_audit_logs.py -v
 ## 📚 Related Documentation
 
 - **Manual Test Plan**: `docs/features/0015_MANUAL_TEST.md`
-- **Testing Patterns**: `RULES.md` (search for "Testing Audit Logs")
+- **Testing Patterns**: `.claude/rules/testing.md`; audit log rules: `.claude/rules/bot.md`
 - **Pytest Configuration**: `pyproject.toml` → `[tool.pytest.ini_options]`
 
 ## 🎯 Best Practices

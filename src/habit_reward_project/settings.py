@@ -97,7 +97,7 @@ if not DEBUG:
     # cross-site sub-requests, preventing most CSRF attacks.
     SESSION_COOKIE_SAMESITE = "Lax"
 
-    # CSRF cookie SameSite (HttpOnly omitted: Inertia/axios reads XSRF-TOKEN; see RULES.md)
+    # CSRF cookie SameSite (HttpOnly omitted: Inertia/axios reads XSRF-TOKEN; see .claude/rules/web.md)
     CSRF_COOKIE_SAMESITE = "Lax"
 
 
