@@ -160,7 +160,7 @@ class TestIPBindingEnforcement:
 
 
 class TestIPAddressParsing:
-    """Tests for _parse_ip_address validation and fallback."""
+    """_parse_ip_address uses REMOTE_ADDR and ignores X-Forwarded-For."""
 
     def test_malformed_ip_falls_back_to_remote_addr(self):
         from src.web.views.auth import _parse_ip_address

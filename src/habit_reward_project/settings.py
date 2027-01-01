@@ -357,13 +357,14 @@ WEBSOCKET_MESSAGE_RATE_WINDOW = _positive_int('WEBSOCKET_MESSAGE_RATE_WINDOW', d
 # Shared cache backend. Web login sets wl_pending:* in the API process; the bot
 # process clears it on Confirm/Deny. LocMemCache is per-process, so local dev
 # with separate `make api` + `make bot` would poll "pending" forever after confirm.
+# Atomic counters keep parallel requests within the rate limits.
 # In Docker, /app/data is writable by botuser (SQLite volume); project root is not.
 _cache_parent = BASE_DIR / 'data' if (BASE_DIR / 'data').is_dir() else BASE_DIR
 _DJANGO_CACHE_DIR = _cache_parent / '.django_cache'
 _DJANGO_CACHE_DIR.mkdir(parents=True, exist_ok=True)
 CACHES = {
     'default': {
-        'BACKEND': 'django.core.cache.backends.filebased.FileBasedCache',
+        'BACKEND': 'src.utils.atomic_file_cache.AtomicFileBasedCache',
         'LOCATION': str(_DJANGO_CACHE_DIR),
     }
 }

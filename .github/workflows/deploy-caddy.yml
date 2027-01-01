@@ -15,6 +15,7 @@ on:
       - '.github/workflows/secret-scan.yml'
       - '.github/workflows/check-pattern-sync.yml'
       - '.github/workflows/check-deploy-ssh-pin.yml'
+      - '.github/workflows/check-cloudflare-ranges.yml'
       - '.github/dependabot.yml'
   workflow_dispatch:
 

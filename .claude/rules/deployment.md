@@ -28,6 +28,8 @@ paths:
 - The `dayforge.habitreward.org` block must keep `handle /mcp*` → `host.docker.internal:8009` next to its catch-all `handle`. Day Forge's `deployment/caddy/dayforge.caddy` is the reference for that routing.
 - The `Check Day Forge MCP route` step in `deploy-caddy.yml` fails the deploy when `/mcp/health` returns 404. Other failures only warn, because they belong to the Day Forge container.
 
+**Cloudflare ranges**: `habitreward.org` is proxied by Cloudflare, and the Caddyfile lists its addresses. `check-cloudflare-ranges.yml` compares them with the published list every week and fails on a difference.
+
 **DB**: `/home/deploy/habit_reward_bot/data/db.sqlite3`. Backup: `cp data/db.sqlite3 backups/db_$(date +%Y%m%d).sqlite3`.
 
 **Domain blocking**: Caddy catch-all (MUST come last) rejects non-configured domains with 444.

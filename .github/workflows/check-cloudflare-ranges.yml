@@ -1,0 +1,30 @@
+name: Check Cloudflare Ranges
+
+# Issue #208: the Caddyfile lists Cloudflare's addresses by hand. A failed
+# scheduled run is reported by GitHub's usual workflow failure email. Not part
+# of ci.yml: an outage of Cloudflare's API must not block a deploy.
+on:
+  schedule:
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "deployment/caddy/Caddyfile"
+      - "scripts/check_cloudflare_ranges.py"
+      - ".github/workflows/check-cloudflare-ranges.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  cloudflare-ranges:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Compare the Caddyfile with Cloudflare's published ranges
+        run: python3 scripts/check_cloudflare_ranges.py

@@ -246,6 +246,7 @@ DATABASE_URL=postgres://user:pass@db:5432/habitreward?pool_size=25
 WEB_LOGIN_THREAD_POOL_SIZE=25
 WEB_LOGIN_MAX_QUEUED=100
 CONN_MAX_AGE=600
+# Not needed with deployment/docker/docker-compose.yml, which sets it itself
 FORWARDED_ALLOW_IPS=<address or CIDR of the reverse proxy>
 AUTH_RATE_LIMIT=20/m
 AUTH_STATUS_RATE_LIMIT=60/m
@@ -274,7 +275,7 @@ write lock contention.
 | `WEB_LOGIN_EXPIRY_MINUTES` | `5` | How long users have to confirm a login request in Telegram. |
 | `AUTH_RATE_LIMIT` | `10/m` | Rate limit for login request and complete endpoints (per IP). |
 | `AUTH_STATUS_RATE_LIMIT` | `30/m` | Rate limit for status polling endpoint (per IP). |
-| `FORWARDED_ALLOW_IPS` | `127.0.0.1,::1` | Read by uvicorn: comma-separated addresses or CIDRs of the reverse proxy whose `X-Forwarded-For` is trusted for the client IP. The proxy must overwrite the header, and clients must not reach the app directly, or they can forge their IP. |
+| `FORWARDED_ALLOW_IPS` | `127.0.0.1,::1` | Read by uvicorn: comma-separated addresses or CIDRs of the reverse proxy whose `X-Forwarded-For` is trusted for the client IP. With `deployment/docker/docker-compose.yml` change it there: a value in `.env` does not reach the container. The proxy must overwrite the header, and clients must not reach the app directly, or they can forge their IP. |
 | `CONN_MAX_AGE` | `600` | Database connection reuse timeout in seconds for PostgreSQL/MySQL (reduces overhead in thread pool workers). SQLite does not benefit from this setting. Set the database connection pool size (via `DATABASE_URL` for PostgreSQL: `?pool_size=N`) to at least match `WEB_LOGIN_THREAD_POOL_SIZE` to avoid connection exhaustion under load. |
 | `WEB_LOGIN_JITTER_MIN` | `0.05` | Minimum timing jitter (seconds) added to status polling responses. |
 | `WEB_LOGIN_JITTER_MAX` | `0.2` | Maximum timing jitter (seconds) added to status polling responses. |
