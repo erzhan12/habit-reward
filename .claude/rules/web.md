@@ -56,7 +56,7 @@ Most views are async: `await maybe_await(service_or_repo_call)`. The sync auth v
 - `CheckConstraint` (`user_telegram_username_format`) enforces format at DB level (bypasses `save()`).
 
 ### IP & Proxy
-- X-Forwarded-For: take leftmost IP, validate with `ipaddress.ip_address()`. Only trusted when `settings.TRUST_X_FORWARDED_FOR=True`. Multi-proxy chains (>2) logged at DEBUG.
+- Client IP: always `REMOTE_ADDR` (`websocket.client` in FastAPI). uvicorn sets it from X-Forwarded-For for the peers in `FORWARDED_ALLOW_IPS` (`docker-compose.yml`). Caddy fills the header from `Cf-Connecting-Ip` for requests from Cloudflare's ranges, otherwise from the peer. Never read these headers in app code: clients can forge them.
 - `_anonymize_ip()`: 64-bit SHA-256 prefix for GDPR-safe logging.
 
 ### Timing & Caching

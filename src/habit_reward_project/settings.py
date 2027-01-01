@@ -333,11 +333,6 @@ WEB_LOGIN_THREAD_POOL_SIZE = env.int('WEB_LOGIN_THREAD_POOL_SIZE', default=10)
 # Must stay in sync with frontend LOGIN_EXPIRY_MS in Login.vue.
 WEB_LOGIN_EXPIRY_MINUTES = env.int('WEB_LOGIN_EXPIRY_MINUTES', default=5)
 
-# Trust X-Forwarded-For header for client IP detection.
-# Only enable when Django is behind a trusted reverse proxy (e.g. nginx/Caddy)
-# that overwrites X-Forwarded-For with the real client IP.
-TRUST_X_FORWARDED_FOR = env.bool('TRUST_X_FORWARDED_FOR', default=False)
-
 # Number of consecutive cache write failures before the CacheManager raises
 # CacheWriteError (circuit breaker).  High enough to tolerate transient blips
 # (e.g. Redis failover ~1-5s), low enough to surface genuine misconfiguration.
