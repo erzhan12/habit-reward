@@ -70,7 +70,7 @@ All authentication endpoints are rate-limited per IP via `django-ratelimit`:
 
 ### X-Forwarded-For Trust
 
-`TRUST_X_FORWARDED_FOR` must only be enabled behind a trusted reverse proxy that overwrites the header. Without a proxy, clients can spoof their IP to bypass rate limiting. Django system checks (`web.E001`, `web.E002`) **error** (fail startup) when this is misconfigured.
+The app uses `REMOTE_ADDR` as the client IP and never reads `X-Forwarded-For` itself. uvicorn sets `REMOTE_ADDR` from that header only for the peers listed in `FORWARDED_ALLOW_IPS` (default: localhost). Production lists the private ranges in `docker-compose.yml`, so that Caddy on the Docker network is trusted; Caddy replaces any value the client sent, and port 8000 is not published. The domain is proxied by Cloudflare, so Caddy takes the visitor's address from `Cf-Connecting-Ip`, but only when the request comes from Cloudflare's ranges (listed in `deployment/caddy/Caddyfile`).
 
 ### Input Validation
 
@@ -109,31 +109,23 @@ When a user initiates a login request (`POST /auth/bot-login/request/`), the ser
 
 - **Same-IP MITM**: An attacker on the same network (shared IP via NAT) can still intercept and reuse tokens. HTTPS enforcement is required to mitigate this.
 - **Session fixation at the Django session level**: The IP binding only protects the login token flow, not the post-login Django session.
-- **IP spoofing behind misconfigured proxies**: If `TRUST_X_FORWARDED_FOR` is enabled without a trusted reverse proxy, attackers can spoof their IP via the `X-Forwarded-For` header.
+- **IP spoofing behind misconfigured proxies**: If `FORWARDED_ALLOW_IPS` covers peers that are not a trusted reverse proxy, attackers can spoof their IP via the `X-Forwarded-For` header.
 
 ### Recommendations
 
 - **Always enforce HTTPS** in production to prevent token interception.
-- Only enable `TRUST_X_FORWARDED_FOR` behind a trusted reverse proxy that overwrites the header.
+- List only trusted reverse proxies that overwrite the header in `FORWARDED_ALLOW_IPS`, and never publish the app port next to them.
 - Expired `LoginTokenIpBinding` records are cleaned up by the `cleanup_expired_logins` management command alongside expired `WebLoginRequest` records. Schedule this command hourly via cron (see README).
 
 ### Rate Limiting Bypass Risks
 
-If `TRUST_X_FORWARDED_FOR` is enabled without a trusted reverse proxy, per-IP rate limiting can be trivially bypassed:
+If `FORWARDED_ALLOW_IPS` trusts clients directly (for example `*` with a published port), per-IP rate limiting can be trivially bypassed:
 
 1. **IP spoofing**: An attacker sends requests with a different `X-Forwarded-For` header on each request, causing `django-ratelimit` to see a new "client IP" every time and never trigger the rate limit.
 2. **Auth endpoint abuse**: Without effective rate limiting, the login request endpoint (`POST /auth/bot-login/request/`) can be used to spam Telegram Confirm/Deny messages to targeted users (denial-of-service at the UX level).
 3. **Token brute-force (theoretical)**: While 256-bit tokens make brute-force infeasible regardless, rate limiting is a defense-in-depth layer that should not be silently disabled.
 
-**Mitigations**:
-
-- Django system checks **prevent startup** when this is misconfigured:
-  - `web.E001`: Errors if `TRUST_X_FORWARDED_FOR=True` but `SECURE_PROXY_SSL_HEADER` is not set (no reverse proxy detected).
-  - `web.E002`: Errors if `TRUST_X_FORWARDED_FOR=True` in production (`DEBUG=False`) without explicit proxy configuration.
-- These checks are registered in `src/web/checks.py` and run automatically on `manage.py runserver`, `migrate`, and `check`.
-- In development (`DEBUG=True`), `web.W003` emits a warning instead of an error, allowing local testing with `TRUST_X_FORWARDED_FOR=True`.
-
-**Recommendation**: Never set `TRUST_X_FORWARDED_FOR=True` unless Django is deployed behind a reverse proxy (nginx, Caddy, etc.) that overwrites the `X-Forwarded-For` header with the actual client IP.
+**Mitigation**: keep port 8000 unpublished and let only the reverse proxy reach it. The opposite mistake, a proxy missing from `FORWARDED_ALLOW_IPS`, gives every visitor the proxy's address and one shared rate limit. `tests/test_client_ip_behind_proxy.py` covers both against `docker-compose.yml`.
 
 ## Circuit Breakers
 

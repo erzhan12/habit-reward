@@ -66,21 +66,7 @@ _warn_if_multiprocess()
 
 
 def _get_client_ip(websocket: WebSocket) -> str:
-    """Extract client IP from WebSocket connection.
-
-    Only trusts X-Forwarded-For if explicitly configured in settings.
-    """
-    try:
-        from django.conf import settings
-        trust_proxy = getattr(settings, "TRUST_PROXY_HEADERS", False)
-
-        if trust_proxy:
-            forwarded = websocket.headers.get("x-forwarded-for")
-            if forwarded:
-                return forwarded.split(",")[0].strip()
-    except ImportError:
-        pass
-
+    """Return the client IP; uvicorn resolves it behind a proxy (FORWARDED_ALLOW_IPS)."""
     client = websocket.client
     return client.host if client else "unknown"
 

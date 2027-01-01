@@ -47,6 +47,12 @@ services:
       API_SECRET_KEY: ${API_SECRET_KEY}
       API_CORS_ORIGINS: ${API_CORS_ORIGINS:-}
 
+      # Read by uvicorn: peers whose X-Forwarded-For is the real client IP. Caddy
+      # replaces that header and is the only way in (port 8000 is not published).
+      # All private ranges, because Docker picks the network's subnet itself.
+      # Without it every visitor has Caddy's address and shares one rate limit.
+      FORWARDED_ALLOW_IPS: "10.0.0.0/8,172.16.0.0/12,192.168.0.0/16"
+
       # Optional: rate limits. Defaults are the ones in settings.py.
       AUTH_RATE_LIMIT: ${AUTH_RATE_LIMIT:-10/m}
       AUTH_STATUS_RATE_LIMIT: ${AUTH_STATUS_RATE_LIMIT:-30/m}

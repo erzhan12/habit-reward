@@ -246,8 +246,7 @@ DATABASE_URL=postgres://user:pass@db:5432/habitreward?pool_size=25
 WEB_LOGIN_THREAD_POOL_SIZE=25
 WEB_LOGIN_MAX_QUEUED=100
 CONN_MAX_AGE=600
-TRUST_X_FORWARDED_FOR=True
-SECURE_PROXY_SSL_HEADER=HTTP_X_FORWARDED_PROTO,https
+FORWARDED_ALLOW_IPS=<address or CIDR of the reverse proxy>
 AUTH_RATE_LIMIT=20/m
 AUTH_STATUS_RATE_LIMIT=60/m
 ```
@@ -275,7 +274,7 @@ write lock contention.
 | `WEB_LOGIN_EXPIRY_MINUTES` | `5` | How long users have to confirm a login request in Telegram. |
 | `AUTH_RATE_LIMIT` | `10/m` | Rate limit for login request and complete endpoints (per IP). |
 | `AUTH_STATUS_RATE_LIMIT` | `30/m` | Rate limit for status polling endpoint (per IP). |
-| `TRUST_X_FORWARDED_FOR` | `False` | Trust X-Forwarded-For header for client IP. **Only enable behind a trusted reverse proxy** (nginx/Caddy) that overwrites this header. When exposed directly to the internet, clients can spoof their IP. **WARNING:** In production (`DEBUG=False`), enabling this without a reverse proxy is a security risk — attackers can forge their IP to bypass rate limiting and IP-based access controls. |
+| `FORWARDED_ALLOW_IPS` | `127.0.0.1,::1` | Read by uvicorn: comma-separated addresses or CIDRs of the reverse proxy whose `X-Forwarded-For` is trusted for the client IP. The proxy must overwrite the header, and clients must not reach the app directly, or they can forge their IP. |
 | `CONN_MAX_AGE` | `600` | Database connection reuse timeout in seconds for PostgreSQL/MySQL (reduces overhead in thread pool workers). SQLite does not benefit from this setting. Set the database connection pool size (via `DATABASE_URL` for PostgreSQL: `?pool_size=N`) to at least match `WEB_LOGIN_THREAD_POOL_SIZE` to avoid connection exhaustion under load. |
 | `WEB_LOGIN_JITTER_MIN` | `0.05` | Minimum timing jitter (seconds) added to status polling responses. |
 | `WEB_LOGIN_JITTER_MAX` | `0.2` | Maximum timing jitter (seconds) added to status polling responses. |
@@ -332,7 +331,7 @@ Before deploying to production, verify:
 - [ ] **Database**: Use PostgreSQL (not SQLite) if `WEB_LOGIN_THREAD_POOL_SIZE > 1`. SQLite's file-level locking causes deadlocks under concurrent writes.
 - [ ] **Connection pool**: Set DB connection pool size (`pool_size` in `DATABASE_URL` or `CONN_MAX_AGE`) to at least `WEB_LOGIN_THREAD_POOL_SIZE`.
 - [ ] **Cron job**: Schedule `cleanup_expired_logins` hourly to prevent unbounded `WebLoginRequest` and `LoginTokenIpBinding` table growth.
-- [ ] **Reverse proxy**: If `TRUST_X_FORWARDED_FOR=True`, verify nginx/Caddy overwrites `X-Forwarded-For`. Set `SECURE_PROXY_SSL_HEADER` to confirm proxy presence.
+- [ ] **Reverse proxy**: Verify that `FORWARDED_ALLOW_IPS` covers only nginx/Caddy and that it overwrites `X-Forwarded-For`.
 - [ ] **Monitoring**: Set up log alerts for `Login thread pool queue full` (queue saturation) and `Cache write failed` (cache backend issues).
 - [ ] **Rate limits**: Review `AUTH_RATE_LIMIT` and `AUTH_STATUS_RATE_LIMIT` for your expected traffic volume.
 - [ ] **Cache backend**: Ensure Redis/Memcached is running and accessible. The login flow degrades gracefully without cache but with higher DB load.
@@ -535,7 +534,7 @@ Key metrics to track for the web login flow:
 
 **Too many 429 (rate limit) errors:**
 - Increase `AUTH_RATE_LIMIT` (default `10/m`) for login requests, or `AUTH_STATUS_RATE_LIMIT` (default `30/m`) for status polling.
-- If behind a reverse proxy, ensure `TRUST_X_FORWARDED_FOR=True` AND set `SECURE_PROXY_SSL_HEADER=("HTTP_X_FORWARDED_PROTO", "https")` in settings. Example nginx config:
+- If behind a reverse proxy, set `FORWARDED_ALLOW_IPS` to its address or CIDR. Example nginx config:
   ```nginx
   proxy_set_header X-Forwarded-For $remote_addr;
   proxy_set_header X-Forwarded-Proto $scheme;
