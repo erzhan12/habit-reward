@@ -9,6 +9,10 @@ import os
 # settings.py only fills what is still unset).
 os.environ.setdefault('DEBUG', 'True')
 os.environ.setdefault('SECRET_KEY', 'test-only-not-secret-' + 'x' * 40)
+# The API checks its own key and CORS list when the app is created, and
+# pytest-django turns DEBUG off by then (issue #200).
+os.environ.setdefault('API_SECRET_KEY', 'test-only-not-secret-api-' + 'x' * 40)
+os.environ.setdefault('API_CORS_ORIGINS', '')
 
 from .settings import *  # noqa: E402, F403
 

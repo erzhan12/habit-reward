@@ -6,6 +6,7 @@ from unittest.mock import AsyncMock, Mock, call, patch
 
 import pytest
 from django.contrib.auth import get_user_model
+from django.core.exceptions import ImproperlyConfigured
 from django.core.management import call_command
 
 from src.core.management.commands import start_web
@@ -124,3 +125,10 @@ def test_failed_migration_prevents_serving(startup):
     with pytest.raises(RuntimeError, match="migration failed"):
         call_command("start_web")
     startup.serve.assert_not_called()
+
+
+def test_unsafe_api_key_stops_before_migrations(startup, monkeypatch):
+    monkeypatch.setattr(start_web.api_settings, "api_secret_key", "")
+    with pytest.raises(ImproperlyConfigured, match="API_SECRET_KEY"):
+        call_command("start_web")
+    assert startup.mock_calls == []
