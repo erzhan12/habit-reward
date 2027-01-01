@@ -146,6 +146,8 @@ def render(env: Mapping[str, str]) -> str:
         raise EnvFileError(
             f"{problem}; set the API_SECRET_KEY secret to the output of: openssl rand -hex 32"
         )
+    if values["API_SECRET_KEY"].strip() == values["SECRET_KEY"].strip():
+        raise EnvFileError("API_SECRET_KEY must differ from the DJANGO_SECRET_KEY secret")
     if "*" in values["API_CORS_ORIGINS"]:
         raise EnvFileError("API_CORS_ORIGINS must list exact origins, not a wildcard")
     for key, (pattern, expected) in LIMIT_FORMATS.items():

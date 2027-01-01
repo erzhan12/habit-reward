@@ -132,3 +132,12 @@ def test_unsafe_api_key_stops_before_migrations(startup, monkeypatch):
     with pytest.raises(ImproperlyConfigured, match="API_SECRET_KEY"):
         call_command("start_web")
     assert startup.mock_calls == []
+
+
+def test_missing_api_key_only_warns_with_debug(startup, settings, monkeypatch):
+    settings.DEBUG = True
+    monkeypatch.setattr(start_web.api_settings, "api_secret_key", "")
+    with pytest.warns(RuntimeWarning, match="API_SECRET_KEY"):
+        call_command("start_web")
+    startup.migrate.assert_called_once()
+    startup.serve.assert_called_once()

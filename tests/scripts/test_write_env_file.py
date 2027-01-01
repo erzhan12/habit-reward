@@ -71,6 +71,12 @@ def test_weak_secret_key_fails_without_echoing_it(key: str, weak: str) -> None:
     assert weak not in str(exc.value)
 
 
+def test_same_key_for_both_secrets_fails() -> None:
+    with pytest.raises(mod.EnvFileError, match="must differ") as exc:
+        mod.render({**BASE, "API_SECRET_KEY": STRONG_KEY + "\n"})
+    assert STRONG_KEY not in str(exc.value)
+
+
 def test_cors_wildcard_fails() -> None:
     with pytest.raises(mod.EnvFileError, match="API_CORS_ORIGINS"):
         mod.render({**BASE, "API_CORS_ORIGINS": "https://a.example,*"})

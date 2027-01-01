@@ -16,9 +16,10 @@ fi
 # Compose runs from docker/ and would not find this file there by itself.
 ENV_FILE="$(pwd)/.env"
 
-# Without this key the new container would not start, so stop while the old one runs.
-if ! grep -Eq "^API_SECRET_KEY=['\"]?[^'\"[:space:]]" "$ENV_FILE"; then
-    echo "❌ Error: API_SECRET_KEY is not set in .env!"
+# The app refuses a missing or short key, so stop while the old container runs.
+# It also refuses placeholders, which this does not check.
+if ! grep -Eq "^API_SECRET_KEY=['\"]?[^'\"[:space:]]{50,}" "$ENV_FILE"; then
+    echo "❌ Error: API_SECRET_KEY in .env is missing or shorter than 50 characters!"
     echo "Generate one with: openssl rand -hex 32"
     exit 1
 fi
