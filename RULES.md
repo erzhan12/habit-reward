@@ -494,13 +494,13 @@ uvicorn asgi:app --reload --port 8000
 
 Standardized: `{"error": {"code": "ERROR_CODE", "message": "...", "details": {}}}`. Custom exceptions: `UnauthorizedException` (401), `ForbiddenException` (403), `NotFoundException` (404), `ConflictException` (409), `ValidationException` (422).
 
-### Known Issues
-
-- Without `API_SECRET_KEY`, `src/api/config.py` generates a new JWT key on each restart and all tokens become invalid (issue #128).
-
 ### Configuration (.env)
 
 `API_SECRET_KEY`, `API_ACCESS_TOKEN_EXPIRE_MINUTES=15`, `API_REFRESH_TOKEN_EXPIRE_DAYS=7`, `API_ALGORITHM=HS256`, `API_CORS_ORIGINS`.
+
+The API fails closed too (issue #200): `APISettings.check_startup()` runs in `create_app()` and at the start of `start_web`, before migrations. With `DEBUG` off it refuses a missing or weak `API_SECRET_KEY` and any CORS entry that is not exactly `https://host[:port]` (so no `*`). `API_CORS_ORIGINS` is empty by default, and CORS credentials are off because the API never reads cookies. Do not move this check into Django settings: `collectstatic` in the image build and the bot process run without the key.
+
+A new production variable must be added in three places: the `.env` step of `deploy-caddy.yml`, `KEYS` in `scripts/write_env_file.py`, and `docker-compose.yml`. `tests/scripts/test_write_env_file.py` fails if one is missed.
 
 Django settings fail closed (YER-240): `DEBUG` defaults to `False`, and `SECRET_KEY` is required. A weak key (under 50 chars, under 5 unique chars, `django-insecure-...`, or a placeholder) is refused at startup and by `scripts/write_env_file.py`; it only warns when `DEBUG=True` is set explicitly. Rules: `src/habit_reward_project/secret_key.py`. Tests get both from `settings_test.py`.
 

@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import importlib.util
 import os
+import re
 import sys
 from collections.abc import Mapping
 from pathlib import Path
@@ -59,6 +60,15 @@ KEYS: tuple[str, ...] = (
     "SUPPORTED_LANGUAGES",
     "STREAK_REDUCTION_RATE",
     "MIN_NO_REWARD_PROBABILITY",
+    "API_SECRET_KEY",
+    "API_CORS_ORIGINS",
+    "AUTH_RATE_LIMIT",
+    "AUTH_STATUS_RATE_LIMIT",
+    "DASHBOARD_ACTION_RATE_LIMIT",
+    "WEBSOCKET_CONNECTION_RATE_LIMIT",
+    "WEBSOCKET_CONNECTION_RATE_WINDOW",
+    "WEBSOCKET_MESSAGE_RATE_LIMIT",
+    "WEBSOCKET_MESSAGE_RATE_WINDOW",
 )
 
 # Fixed canary line: the deploy checks that docker-compose reads it back as
@@ -66,7 +76,7 @@ KEYS: tuple[str, ...] = (
 QUOTE_CHECK_LINE = """COMPOSE_QUOTE_CHECK='ok#1 $x y"z'"""
 
 # The app cannot run without these, so fail the deploy before touching the server.
-REQUIRED: frozenset[str] = frozenset({"SECRET_KEY", "TELEGRAM_BOT_TOKEN"})
+REQUIRED: frozenset[str] = frozenset({"SECRET_KEY", "API_SECRET_KEY", "TELEGRAM_BOT_TOKEN"})
 
 # Empty is allowed (docker-compose.yml has a default), but probably a missing secret.
 WARN_IF_EMPTY: tuple[str, ...] = (
@@ -74,6 +84,22 @@ WARN_IF_EMPTY: tuple[str, ...] = (
     "CSRF_TRUSTED_ORIGINS",
     "DJANGO_SUPERUSER_PASSWORD",
 )
+
+
+# Optional limits, from GitHub repository variables. A bad value would be noticed
+# only after the container is replaced: the app would not start, or every
+# rate-limited page would answer 500.
+_RATE = (re.compile(r"[1-9][0-9]*/([1-9][0-9]*)?[smhd]"), "a rate such as 10/m")
+_POSITIVE_INT = (re.compile(r"[1-9][0-9]*"), "a positive integer")
+LIMIT_FORMATS: dict[str, tuple[re.Pattern[str], str]] = {
+    "AUTH_RATE_LIMIT": _RATE,
+    "AUTH_STATUS_RATE_LIMIT": _RATE,
+    "DASHBOARD_ACTION_RATE_LIMIT": _RATE,
+    "WEBSOCKET_CONNECTION_RATE_LIMIT": _POSITIVE_INT,
+    "WEBSOCKET_CONNECTION_RATE_WINDOW": _POSITIVE_INT,
+    "WEBSOCKET_MESSAGE_RATE_LIMIT": _POSITIVE_INT,
+    "WEBSOCKET_MESSAGE_RATE_WINDOW": _POSITIVE_INT,
+}
 
 
 class EnvFileError(ValueError):
@@ -115,6 +141,20 @@ def render(env: Mapping[str, str]) -> str:
         raise EnvFileError(
             f"{problem}; set the DJANGO_SECRET_KEY secret to a strong key (50+ characters)"
         )
+    problem = secret_key_problem(values["API_SECRET_KEY"], "API_SECRET_KEY")
+    if problem:
+        raise EnvFileError(
+            f"{problem}; set the API_SECRET_KEY secret to the output of: openssl rand -hex 32"
+        )
+    if values["API_SECRET_KEY"].strip() == values["SECRET_KEY"].strip():
+        raise EnvFileError("API_SECRET_KEY must differ from the DJANGO_SECRET_KEY secret")
+    if "*" in values["API_CORS_ORIGINS"]:
+        raise EnvFileError("API_CORS_ORIGINS must list exact origins, not a wildcard")
+    for key, (pattern, expected) in LIMIT_FORMATS.items():
+        # Blank must become empty, or the docker-compose.yml default is not used.
+        values[key] = values[key].strip()
+        if values[key] and not pattern.fullmatch(values[key]):
+            raise EnvFileError(f"the {key} variable must be {expected}")
     lines = [f"{key}={quote(key, values[key])}" for key in KEYS]
     return "\n".join([*lines, QUOTE_CHECK_LINE]) + "\n"
 

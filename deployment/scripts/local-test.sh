@@ -24,6 +24,7 @@ if [ ! -f .env ]; then
     echo -e "${YELLOW}Minimum required:${NC}"
     echo -e "${YELLOW}  - TELEGRAM_BOT_TOKEN${NC}"
     echo -e "${YELLOW}  - SECRET_KEY (generate with: python -c \"from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())\")${NC}"
+    echo -e "${YELLOW}  - API_SECRET_KEY (generate with: openssl rand -hex 32)${NC}"
     echo ""
     read -p "Press enter after editing .env file..."
 fi

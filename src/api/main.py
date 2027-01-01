@@ -4,6 +4,7 @@ import asyncio
 import logging
 from contextlib import asynccontextmanager, suppress
 
+from django.conf import settings
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -44,7 +45,12 @@ def create_app() -> FastAPI:
 
     Returns:
         Configured FastAPI application instance
+
+    Raises:
+        ImproperlyConfigured: If the API settings are unsafe and DEBUG is off.
     """
+    api_settings.check_startup(debug=settings.DEBUG)
+
     app = FastAPI(
         title="Habit Reward API",
         description="REST API for the Habit Reward tracking system",
@@ -55,11 +61,11 @@ def create_app() -> FastAPI:
         lifespan=lifespan
     )
 
-    # Add CORS middleware
+    # No credentials: the API reads tokens and keys from headers, never cookies.
     app.add_middleware(
         CORSMiddleware,
         allow_origins=api_settings.cors_origins_list,
-        allow_credentials=True,
+        allow_credentials=False,
         allow_methods=["*"],
         allow_headers=["*"],
     )

@@ -236,6 +236,7 @@ DATABASE_URL=sqlite:////app/data/db.sqlite3
 #### Django Secrets
 ```
 DJANGO_SECRET_KEY=<generate-with-python>
+API_SECRET_KEY=<generate-with-openssl>
 ALLOWED_HOSTS=yourdomain.com,www.yourdomain.com
 CSRF_TRUSTED_ORIGINS=https://yourdomain.com,https://www.yourdomain.com
 ```
@@ -244,6 +245,13 @@ To generate `DJANGO_SECRET_KEY`:
 ```bash
 python -c "from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())"
 ```
+
+To generate `API_SECRET_KEY` (signs the REST API's JWTs, must differ from `DJANGO_SECRET_KEY`):
+```bash
+openssl rand -hex 32
+```
+
+The deploy stops before it touches the server if either key is missing or weak.
 
 #### Telegram Secrets
 ```

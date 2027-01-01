@@ -62,6 +62,7 @@ Print this page and check off each step as you complete it!
 Go to Settings → Secrets and variables → Actions → New repository secret
 
 - [X] `DJANGO_SECRET_KEY` = (generated secret key)
+- [ ] `API_SECRET_KEY` = (output of `openssl rand -hex 32`)
 - [X] `DATABASE_URL` = `sqlite:////app/data/db.sqlite3` (stored in server `.env`)
 - [X] `ALLOWED_HOSTS` = `yourdomain.com,www.yourdomain.com`
 - [X] `CSRF_TRUSTED_ORIGINS` = `https://yourdomain.com,https://www.yourdomain.com`

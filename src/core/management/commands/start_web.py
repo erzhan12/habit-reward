@@ -22,6 +22,8 @@ from django.core.management.base import BaseCommand
 from django.db import connections
 from telegram import Bot
 
+from src.api.config import api_settings
+
 logger = logging.getLogger(__name__)
 
 # Seconds to wait before each attempt to register the Telegram webhook.
@@ -82,6 +84,8 @@ class Command(BaseCommand):
 
     def handle(self, *args, **options):
         """Execute the command."""
+        # create_app() checks this too, but only after the migrations have run.
+        api_settings.check_startup(debug=settings.DEBUG)
         call_command("migrate", interactive=False)
         ensure_superuser()
         connections.close_all()

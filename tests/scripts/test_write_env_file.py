@@ -13,6 +13,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / "scripts" / "write_env_file.py"
+COMPOSE = ROOT / "deployment" / "docker" / "docker-compose.yml"
 WORKFLOW = ROOT / ".github" / "workflows" / "deploy-caddy.yml"
 
 spec = importlib.util.spec_from_file_location("write_env_file", SCRIPT)
@@ -21,7 +22,8 @@ mod = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(mod)
 
 STRONG_KEY = "k3y-" + "abcdefghij" * 5
-BASE = {"SECRET_KEY": STRONG_KEY, "TELEGRAM_BOT_TOKEN": "123:abc"}
+API_KEY = "0123456789abcdef" * 4  # the shape of `openssl rand -hex 32`
+BASE = {"SECRET_KEY": STRONG_KEY, "API_SECRET_KEY": API_KEY, "TELEGRAM_BOT_TOKEN": "123:abc"}
 
 
 def parse(text: str) -> dict[str, str]:
@@ -48,7 +50,7 @@ def test_every_key_written_in_order_and_missing_ones_empty() -> None:
 
 @pytest.mark.parametrize("key", sorted(mod.REQUIRED))
 def test_empty_required_value_fails(key: str) -> None:
-    with pytest.raises(mod.EnvFileError, match=key):
+    with pytest.raises(mod.EnvFileError, match=rf"(^|\W){key}\b"):
         mod.render({**BASE, key: "  "})
 
 
@@ -62,10 +64,41 @@ def test_empty_required_value_fails(key: str) -> None:
         "ab" * 30,
     ],
 )
-def test_weak_secret_key_fails_without_echoing_it(weak: str) -> None:
-    with pytest.raises(mod.EnvFileError, match="SECRET_KEY") as exc:
-        mod.render({**BASE, "SECRET_KEY": weak})
+@pytest.mark.parametrize("key", ["SECRET_KEY", "API_SECRET_KEY"])
+def test_weak_secret_key_fails_without_echoing_it(key: str, weak: str) -> None:
+    with pytest.raises(mod.EnvFileError, match=f"^{key} ") as exc:
+        mod.render({**BASE, key: weak})
     assert weak not in str(exc.value)
+
+
+def test_same_key_for_both_secrets_fails() -> None:
+    with pytest.raises(mod.EnvFileError, match="must differ") as exc:
+        mod.render({**BASE, "API_SECRET_KEY": STRONG_KEY + "\n"})
+    assert STRONG_KEY not in str(exc.value)
+
+
+def test_cors_wildcard_fails() -> None:
+    with pytest.raises(mod.EnvFileError, match="API_CORS_ORIGINS"):
+        mod.render({**BASE, "API_CORS_ORIGINS": "https://a.example,*"})
+
+
+@pytest.mark.parametrize("key", sorted(mod.LIMIT_FORMATS))
+@pytest.mark.parametrize("bad", ["0", "-1", "abc", "10 per minute", "0/m", "10/0m", "10/x"])
+def test_bad_limit_fails(key: str, bad: str) -> None:
+    with pytest.raises(mod.EnvFileError, match=key):
+        mod.render({**BASE, key: bad})
+
+
+def test_limit_kinds_are_not_mixed_up() -> None:
+    for key in mod.LIMIT_FORMATS:
+        good, bad = ("5", "5/m") if key.startswith("WEBSOCKET_") else ("5/m", "5")
+        assert parse(mod.render({**BASE, key: f" {good} "}))[key] == good
+        with pytest.raises(mod.EnvFileError, match=key):
+            mod.render({**BASE, key: bad})
+
+
+def test_blank_limit_becomes_empty_so_the_compose_default_applies() -> None:
+    assert parse(mod.render({**BASE, "AUTH_RATE_LIMIT": "  "}))["AUTH_RATE_LIMIT"] == ""
 
 
 def test_trailing_newline_is_dropped() -> None:
@@ -115,6 +148,44 @@ def test_workflow_passes_every_key() -> None:
     block = block[: block.index("run: python3 scripts/write_env_file.py .env")]
     for key in mod.KEYS:
         assert f"          {key}: " in block, key
+
+
+def test_env_file_is_created_before_the_server_is_touched() -> None:
+    text = WORKFLOW.read_text()
+    deploy = text[text.index("    name: Deploy to Production"):]
+    created = deploy.index("- name: Create .env file from secrets")
+    assert created < deploy.index("- name: Install SSH key") < deploy.index("ssh -o")
+
+
+def test_workflow_cors_origins_pass_the_startup_check() -> None:
+    from src.api.config import APISettings
+
+    origins = re.search(r"(?m)^          API_CORS_ORIGINS: (.+)$", WORKFLOW.read_text())
+    assert origins
+    config = APISettings(_env_file=None, api_secret_key=API_KEY, api_cors_origins=origins.group(1))
+    config.check_startup(debug=False)
+    assert config.cors_origins_list
+
+
+def _compose_references() -> dict[str, str | None]:
+    """Variables docker-compose.yml passes to web under the same name, with defaults."""
+    found = re.findall(r"(?m)^      ([A-Z_]+): \$\{\1(?::-([^}]*))?\}$", COMPOSE.read_text())
+    return dict(found)
+
+
+def test_compose_passes_every_app_key_to_the_container() -> None:
+    # Read by compose itself, or fixed there.
+    not_passed = {"DATABASE_URL", "DOCKER_REGISTRY", "DOCKER_IMAGE_NAME", "IMAGE_TAG", "DOMAIN"}
+    assert set(mod.KEYS) - set(_compose_references()) == not_passed
+
+
+def test_compose_limit_defaults_match_settings() -> None:
+    settings = (ROOT / "src" / "habit_reward_project" / "settings.py").read_text()
+    defaults = _compose_references()
+    for key in mod.LIMIT_FORMATS:
+        match = re.search(rf"(?m)^{key} = \w+\('{key}', default='?([^')]+)'?\)", settings)
+        assert match, key
+        assert defaults[key] == match.group(1), key
 
 
 @pytest.mark.skipif(shutil.which("git") is None, reason="needs git")

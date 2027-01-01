@@ -1,5 +1,6 @@
-"""SECRET_KEY strength rules shared by settings.py and scripts/write_env_file.py (YER-240).
+"""Strength rules for SECRET_KEY (YER-240) and API_SECRET_KEY (issue #200).
 
+Shared by settings.py, src/api/config.py and scripts/write_env_file.py.
 Standard library only: the deploy runner loads this file by path, without
 installing the project's dependencies.
 """
@@ -33,22 +34,23 @@ PLACEHOLDER_MARKERS: tuple[str, ...] = (
 )
 
 
-def secret_key_problem(value: str | None) -> str | None:
-    """Return why ``value`` is not a safe SECRET_KEY, or None if it is.
+def secret_key_problem(value: str | None, name: str = "SECRET_KEY") -> str | None:
+    """Return why ``value`` is not a safe secret key, or None if it is.
 
+    ``name`` is the environment variable to name in the reason.
     The reason never contains the value itself, so it is safe to log.
     """
     if value is None or not value.strip():
-        return "SECRET_KEY is not set"
+        return f"{name} is not set"
     # Judge the key without padding, so spaces cannot make a short key "long".
     value = value.strip()
     lowered = value.lower()
     if value in KNOWN_PLACEHOLDERS or any(m in lowered for m in PLACEHOLDER_MARKERS):
-        return "SECRET_KEY is a placeholder value"
+        return f"{name} is a placeholder value"
     if value.startswith(INSECURE_PREFIX):
-        return f"SECRET_KEY starts with {INSECURE_PREFIX!r} (a generated development key)"
+        return f"{name} starts with {INSECURE_PREFIX!r} (a generated development key)"
     if len(value) < MIN_LENGTH:
-        return f"SECRET_KEY is shorter than {MIN_LENGTH} characters"
+        return f"{name} is shorter than {MIN_LENGTH} characters"
     if len(set(value)) < MIN_UNIQUE_CHARACTERS:
-        return f"SECRET_KEY has fewer than {MIN_UNIQUE_CHARACTERS} unique characters"
+        return f"{name} has fewer than {MIN_UNIQUE_CHARACTERS} unique characters"
     return None
