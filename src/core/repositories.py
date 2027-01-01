@@ -1726,13 +1726,9 @@ class WebLoginRequestRepository:
 
         Called synchronously from the Django view (via call_async or directly).
 
-        Pre-condition: ``ip_address`` is already validated by
-        ``parse_ip_address()`` in the calling view (``bot_login_request``
-        in ``src/web/views/auth.py``).  That function extracts the IP from
-        ``request.META['REMOTE_ADDR']`` (set by uvicorn behind a proxy)
-        and returns a plain string.  If adding new call sites, ensure
-        ``parse_ip_address()`` is called first to prevent malformed IPs
-        from reaching the database.
+        ``ip_address`` is stored as is, without validation. Pass the result
+        of ``parse_ip_address()``, which the views also compare with it: the
+        address uvicorn resolved, or ``"unknown"``.
         """
         return LoginTokenIpBinding.objects.create(
             token=token,

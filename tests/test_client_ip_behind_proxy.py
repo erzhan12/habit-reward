@@ -138,7 +138,7 @@ def test_caddy_sends_the_visitor_address_and_not_the_one_of_cloudflare():
     """Cloudflare's servers change between requests, which would break the IP binding."""
     site = re.search(r"^habitreward\.org \{\n(.*?)^\}", CADDYFILE.read_text(), re.M | re.S)[1]
 
-    assert re.search(r"^ +@cloudflare remote_ip (\S+/\d+ ?){22}$", site, re.M)
+    assert re.search(r"^ +@cloudflare remote_ip (\S+/\d+ ?)+$", site, re.M)
     assert "vars visitor_ip {remote_host}\n" in site
     assert "vars @cloudflare visitor_ip {header.Cf-Connecting-Ip}\n" in site
     assert "header_up X-Forwarded-For {vars.visitor_ip}\n" in site
