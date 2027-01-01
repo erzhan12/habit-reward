@@ -176,6 +176,7 @@ All environment variables should be defined in a `.env` file. The location depen
 
 **Required variables:**
 - `SECRET_KEY` (generate with: `python3 -c "from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())"`). Required and must be strong: 50+ characters, not a placeholder, not `django-insecure-...`. The app refuses to start otherwise, and the deploy stops at "Create .env file from secrets" if the `DJANGO_SECRET_KEY` GitHub secret is weak. Rotating the key logs everyone out once.
+- `API_SECRET_KEY` (generate with: `openssl rand -hex 32`). Signs the REST API's JWTs; same strength rules, and the app and the deploy refuse a missing or weak one. Rotating it makes API clients log in again. Use a different key in every project.
 - `DATABASE_URL` (production default: `sqlite:////app/data/db.sqlite3`)
 - `ALLOWED_HOSTS`, `CSRF_TRUSTED_ORIGINS`
 - `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_URL`
@@ -183,6 +184,8 @@ All environment variables should be defined in a `.env` file. The location depen
 **Optional variables:**
 - `DJANGO_SUPERUSER_*` (username, email, password)
 - `LOG_LEVEL`, `SUPPORTED_LANGUAGES`
+- `API_CORS_ORIGINS`: browser origins allowed to call the API from another site, comma-separated, exactly `https://host[:port]`. Empty allows none; `*` is refused. The deploy sets it in `deploy-caddy.yml`.
+- `AUTH_RATE_LIMIT`, `AUTH_STATUS_RATE_LIMIT`, `DASHBOARD_ACTION_RATE_LIMIT` (such as `10/m`) and `WEBSOCKET_CONNECTION_RATE_LIMIT`, `WEBSOCKET_CONNECTION_RATE_WINDOW`, `WEBSOCKET_MESSAGE_RATE_LIMIT`, `WEBSOCKET_MESSAGE_RATE_WINDOW` (positive integers). To change one in production, add a GitHub repository **variable** with that name and redeploy.
 
 **Creating .env file:**
 ```bash

@@ -243,6 +243,7 @@ Deployment complete! ✅
 | Variable | Description | Example |
 |----------|-------------|---------|
 | `SECRET_KEY` | Django secret key | 50+ char random string |
+| `API_SECRET_KEY` | JWT signing key of the REST API | `openssl rand -hex 32` |
 | `DATABASE_URL` | DB connection URL | `sqlite:////app/data/db.sqlite3` |
 | `ALLOWED_HOSTS` | Allowed domains | `yourdomain.com` |
 | `CSRF_TRUSTED_ORIGINS` | HTTPS origins | `https://yourdomain.com` |
@@ -266,6 +267,7 @@ The following secrets must be added to GitHub repository:
 
 ### Django
 - `DJANGO_SECRET_KEY`
+- `API_SECRET_KEY`
 - `ALLOWED_HOSTS`
 - `CSRF_TRUSTED_ORIGINS`
 

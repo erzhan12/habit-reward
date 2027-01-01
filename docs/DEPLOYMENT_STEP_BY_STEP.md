@@ -490,6 +490,7 @@
 
    # Django
    DJANGO_SECRET_KEY=<your-generated-secret-key>
+   API_SECRET_KEY=<output-of-openssl-rand-hex-32>
    ALLOWED_HOSTS=yourdomain.com,www.yourdomain.com
    CSRF_TRUSTED_ORIGINS=https://yourdomain.com,https://www.yourdomain.com
 
@@ -528,6 +529,7 @@
 
    **Secret names to add:**
    - `DJANGO_SECRET_KEY`
+   - `API_SECRET_KEY`
    - `ALLOWED_HOSTS`
    - `CSRF_TRUSTED_ORIGINS`
    - `TELEGRAM_BOT_TOKEN`

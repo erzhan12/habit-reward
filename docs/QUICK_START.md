@@ -58,6 +58,7 @@ Go to: **Settings → Secrets and variables → Actions → New repository secre
 ```bash
 # Django (generate with: python -c "from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())")
 DJANGO_SECRET_KEY=<generated-secret-key>
+API_SECRET_KEY=<openssl rand -hex 32>
 ALLOWED_HOSTS=yourdomain.com,www.yourdomain.com
 CSRF_TRUSTED_ORIGINS=https://yourdomain.com,https://www.yourdomain.com
 

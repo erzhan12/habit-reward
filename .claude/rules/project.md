@@ -23,5 +23,5 @@ These are non-obvious conventions that can't be inferred from code alone.
 ## Environment Variables
 - `SECRET_KEY` (required, strong unless `DEBUG=True`; the GitHub secret is named `DJANGO_SECRET_KEY`), `DATABASE_URL`, `DEBUG` (default `False`)
 - `TELEGRAM_BOT_TOKEN`
-- `API_SECRET_KEY`, `API_ACCESS_TOKEN_EXPIRE_MINUTES`, `API_REFRESH_TOKEN_EXPIRE_DAYS`
+- `API_SECRET_KEY` (same strength rules, required unless `DEBUG=True`), `API_CORS_ORIGINS` (exact origins, empty by default), `API_ACCESS_TOKEN_EXPIRE_MINUTES`, `API_REFRESH_TOKEN_EXPIRE_DAYS`
 - See `RULES.md` for full documentation

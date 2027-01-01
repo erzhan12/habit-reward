@@ -159,6 +159,7 @@ docker system prune -f
 ### Required
 ```bash
 SECRET_KEY=<django-secret-key>
+API_SECRET_KEY=<openssl rand -hex 32>
 DATABASE_URL=sqlite:////app/data/db.sqlite3
 ALLOWED_HOSTS=yourdomain.com
 CSRF_TRUSTED_ORIGINS=https://yourdomain.com
@@ -183,6 +184,7 @@ Add these to: **Settings → Secrets and variables → Actions**
 | Secret Name | Example Value |
 |-------------|---------------|
 | `DJANGO_SECRET_KEY` | `django-secret-key-50-chars` |
+| `API_SECRET_KEY` | output of `openssl rand -hex 32` |
 | `ALLOWED_HOSTS` | `yourdomain.com,www.yourdomain.com` |
 | `CSRF_TRUSTED_ORIGINS` | `https://yourdomain.com` |
 | `TELEGRAM_BOT_TOKEN` | `1234567890:ABC...` |

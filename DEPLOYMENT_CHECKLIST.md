@@ -82,6 +82,7 @@ All secrets added to: **Settings → Secrets and variables → Actions**
 
 #### Django Secrets
 - [ ] `DJANGO_SECRET_KEY` (generated, 50+ chars)
+- [ ] `API_SECRET_KEY` (output of `openssl rand -hex 32`)
 - [ ] `ALLOWED_HOSTS` (your domain)
 - [ ] `CSRF_TRUSTED_ORIGINS` (https URLs)
 
