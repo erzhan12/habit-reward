@@ -1,6 +1,9 @@
 """File-based cache whose counters survive parallel requests (issue #208)."""
 
 import os
+import pickle
+import time
+import zlib
 from collections.abc import Iterator
 from contextlib import contextmanager
 
@@ -34,6 +37,21 @@ class AtomicFileBasedCache(FileBasedCache):
             return super().add(key, value, timeout, version)
 
     def incr(self, key, delta=1, version=None) -> int:
-        """Add delta without losing parallel increments; ValueError if the key is absent."""
+        """Add delta without losing parallel increments; ValueError if the key is absent.
+
+        Keeps the expiry of the entry. Django's version restarts it with the default
+        timeout (5 minutes), which would end an hourly limit early.
+        """
         with self._locked():
-            return super().incr(key, delta, version)
+            try:
+                with open(self._key_to_file(key, version), "rb") as entry:
+                    if self._is_expired(entry):
+                        raise ValueError(f"Key {key!r} not found")
+                    value = pickle.loads(zlib.decompress(entry.read())) + delta
+                    entry.seek(0)
+                    expiry = pickle.load(entry)
+            except FileNotFoundError:
+                raise ValueError(f"Key {key!r} not found") from None
+            timeout = None if expiry is None else expiry - time.time()
+            self.set(key, value, timeout, version)
+            return value

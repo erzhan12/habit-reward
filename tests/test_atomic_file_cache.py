@@ -2,6 +2,7 @@
 
 from concurrent.futures import ThreadPoolExecutor
 from threading import Barrier
+from unittest.mock import patch
 
 import pytest
 from django.conf import settings
@@ -47,6 +48,20 @@ def test_incr_of_a_missing_key_fails_and_releases_the_lock(cache):
         cache.incr("missing")
     assert cache.add("missing", 1)
     assert cache.incr("missing") == 2
+
+
+def test_incr_keeps_the_expiry_of_the_entry(cache):
+    with patch("time.time", return_value=1000.0):
+        cache.add("hourly", 1, timeout=3600)
+        cache.add("forever", 1, timeout=None)
+    with patch("time.time", return_value=4500.0):
+        assert cache.incr("hourly") == 2
+        assert cache.incr("forever") == 2
+    with patch("time.time", return_value=4601.0):
+        with pytest.raises(ValueError):
+            cache.incr("hourly")
+        assert cache.add("hourly", 1)
+        assert cache.get("forever") == 2
 
 
 def test_burst_does_not_exceed_the_rate_limit(tmp_path, settings):

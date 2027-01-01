@@ -48,3 +48,9 @@ def test_unexpected_response_is_an_error(payload):
 def test_missing_caddyfile_line_is_an_error():
     with pytest.raises(SystemExit):
         check.caddyfile_ranges("habitreward.org {\n}\n")
+
+
+def test_network_failure_is_not_reported_as_drift():
+    with patch.object(check.urllib.request, "urlopen", side_effect=TimeoutError("timed out")):
+        with pytest.raises(SystemExit, match="could not fetch"):
+            check.main()

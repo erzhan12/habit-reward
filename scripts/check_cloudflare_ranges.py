@@ -22,10 +22,10 @@ CADDYFILE = Path(__file__).resolve().parents[1] / "deployment" / "caddy" / "Cadd
 
 def caddyfile_ranges(text: str) -> set[str]:
     """Return the ranges of the ``@cloudflare`` matcher."""
-    match = re.search(r"^\s*@cloudflare remote_ip (.+)$", text, re.MULTILINE)
-    if match is None:
-        raise SystemExit("::error::no '@cloudflare remote_ip' line in the Caddyfile")
-    return set(match[1].split())
+    lines = re.findall(r"^\s*@cloudflare remote_ip (.+)$", text, re.MULTILINE)
+    if len(lines) != 1:
+        raise SystemExit(f"::error::expected one '@cloudflare remote_ip' line, found {len(lines)}")
+    return set(lines[0].split())
 
 
 def published_ranges(payload: dict) -> set[str]:
@@ -40,8 +40,12 @@ def published_ranges(payload: dict) -> set[str]:
 def main() -> int:
     """Print the differences; return 1 if there are any."""
     request = urllib.request.Request(API_URL, headers={"User-Agent": "cloudflare-range-check"})
-    with urllib.request.urlopen(request, timeout=30) as response:
-        published = published_ranges(json.load(response))
+    try:
+        with urllib.request.urlopen(request, timeout=30) as response:
+            payload = json.load(response)
+    except (OSError, ValueError) as error:
+        raise SystemExit(f"::error::could not fetch Cloudflare's ranges: {error}") from error
+    published = published_ranges(payload)
     configured = caddyfile_ranges(CADDYFILE.read_text())
 
     if published == configured:
