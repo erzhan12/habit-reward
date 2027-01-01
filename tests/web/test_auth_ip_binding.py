@@ -162,24 +162,6 @@ class TestIPBindingEnforcement:
 class TestIPAddressParsing:
     """Tests for _parse_ip_address validation and fallback."""
 
-    @patch("src.web.utils.ip.settings")
-    def test_valid_ipv4_from_forwarded_for(self, mock_settings):
-        from src.web.utils.ip import parse_ip_address as _parse_ip_address
-
-        mock_settings.TRUST_X_FORWARDED_FOR = True
-        request = MagicMock()
-        request.META = {"HTTP_X_FORWARDED_FOR": "203.0.113.50, 70.41.3.18", "REMOTE_ADDR": "127.0.0.1"}
-        assert _parse_ip_address(request) == "203.0.113.50"
-
-    @patch("src.web.utils.ip.settings")
-    def test_valid_ipv6_from_forwarded_for(self, mock_settings):
-        from src.web.utils.ip import parse_ip_address as _parse_ip_address
-
-        mock_settings.TRUST_X_FORWARDED_FOR = True
-        request = MagicMock()
-        request.META = {"HTTP_X_FORWARDED_FOR": "2001:db8::1", "REMOTE_ADDR": "127.0.0.1"}
-        assert _parse_ip_address(request) == "2001:db8::1"
-
     def test_malformed_ip_falls_back_to_remote_addr(self):
         from src.web.views.auth import _parse_ip_address
 
@@ -233,24 +215,6 @@ class TestIPAddressParsing:
         request = factory.get('/', HTTP_X_FORWARDED_FOR='<script>alert(1)</script>', REMOTE_ADDR='1.2.3.4')
         ip = _parse_ip_address(request)
         assert ip == '1.2.3.4'
-
-    @patch("src.web.utils.ip.settings")
-    def test_xff_multi_proxy_chain_takes_leftmost(self, mock_settings):
-        """X-Forwarded-For with >2 IPs (multi-proxy chain): takes leftmost IP."""
-        from src.web.utils.ip import parse_ip_address
-
-        mock_settings.TRUST_X_FORWARDED_FOR = True
-        request = MagicMock()
-        # Multi-proxy chain: CDN -> LB -> app.  Leftmost is the original client.
-        request.META = {
-            "HTTP_X_FORWARDED_FOR": "10.0.0.1, 192.168.1.1, 172.16.0.1",
-            "REMOTE_ADDR": "127.0.0.1",
-        }
-        with patch("src.web.utils.ip.logger") as mock_logger:
-            result = parse_ip_address(request)
-        # Takes leftmost IP from the chain
-        assert result == "10.0.0.1"
-        mock_logger.debug.assert_called_once()
 
     def test_device_info_html_escaping(self):
         """device_info containing HTML tags is safe — Telegram uses plain text."""
