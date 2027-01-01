@@ -6,15 +6,15 @@ Read `tasks/lessons.md` at session start. The project rules live in `.claude/rul
 
 ## Rules
 
-Claude Code loads the files in `.claude/rules/` by path. Other tools do not, so read the file for the area you change; an area may need more than one file. [RULES.md](RULES.md) is the index with the contents of each file.
+Claude Code loads the files in `.claude/rules/` by path. Other tools do not, so read the file for the area you change; an area may need more than one file. The table names the main paths; the full list is in each file's `paths:` front matter. [RULES.md](RULES.md) is the index with the contents of each file.
 
 | Area | Rule file |
 |---|---|
 | Every change | `.claude/rules/code-style.md`, `.claude/rules/project.md`, `.claude/rules/workflows.md` |
 | Telegram bot: `src/bot/**` | `.claude/rules/bot.md` |
 | Repositories, services, admin: `src/core/**`, `src/services/**`, `src/models/**`, `src/utils/**`, `src/dashboard/**`, `scripts/*.py` | `.claude/rules/backend.md` |
-| Streaks, freezes, backdating: `src/core/**`, `src/services/**`, bot handlers, web views, API routers | `.claude/rules/streaks.md` |
-| Rewards: `src/core/**`, `src/services/**`, bot handlers, web views, API routers | `.claude/rules/rewards.md` |
+| Streaks, freezes, backdating: `streak_service.py`, `freeze_service.py`, `habit_service.py`, models, repositories, admin, and the habit handlers, views and API routers | `.claude/rules/streaks.md` |
+| Rewards: `reward_service.py`, `habit_service.py`, models, repositories, admin, and the reward handlers, views and API routers | `.claude/rules/rewards.md` |
 | REST API: `src/api/**`, `asgi.py` | `.claude/rules/api.md` |
 | Web views, login, security: `src/web/**`, `src/templates/**`, `Login.vue` | `.claude/rules/web.md` |
 | Frontend: `frontend/**` | `.claude/rules/frontend.md` |

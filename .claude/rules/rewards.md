@@ -1,15 +1,20 @@
 ---
 paths:
-  - "src/core/**"
-  - "src/services/**"
-  - "src/models/**"
-  - "src/bot/handlers/**"
-  - "src/bot/freeze_scheduler.py"
+  - "src/core/models.py"
+  - "src/core/repositories.py"
+  - "src/core/admin.py"
+  - "src/services/habit_service.py"
+  - "src/services/reward_service.py"
+  - "src/models/reward*.py"
   - "src/bot/formatters.py"
-  - "src/web/views/**"
-  - "src/api/v1/routers/**"
-  - "tests/test_*.py"
-  - "tests/services/**"
+  - "src/bot/handlers/reward_handlers.py"
+  - "src/bot/handlers/menu_handler.py"
+  - "src/bot/handlers/settings_handler.py"
+  - "src/web/views/dashboard.py"
+  - "src/web/views/rewards.py"
+  - "src/api/v1/routers/rewards.py"
+  - "tests/test_*reward*.py"
+  - "tests/services/test_reward*.py"
 ---
 
 # Reward Rules
