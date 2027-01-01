@@ -13,16 +13,26 @@ if [ ! -f .env ]; then
     exit 1
 fi
 
+# Compose runs from docker/ and would not find this file there by itself.
+ENV_FILE="$(pwd)/.env"
+
+# Without this key the new container would not start, so stop while the old one runs.
+if ! grep -Eq "^API_SECRET_KEY=['\"]?[^'\"[:space:]]" "$ENV_FILE"; then
+    echo "❌ Error: API_SECRET_KEY is not set in .env!"
+    echo "Generate one with: openssl rand -hex 32"
+    exit 1
+fi
+
 # Navigate to docker directory
 cd "$(dirname "$0")/../docker"
 
 echo "📦 Pulling latest images..."
-docker-compose -f docker-compose.yml pull web
+docker-compose --env-file "$ENV_FILE" -f docker-compose.yml pull web
 
 # No `down`: Caddy serves every *.habitreward.org site. `up` recreates only
 # changed containers (normally web), and `caddy reload` applies Caddyfile edits.
 echo "🚀 Updating containers..."
-docker-compose -f docker-compose.yml up -d --pull never --remove-orphans
+docker-compose --env-file "$ENV_FILE" -f docker-compose.yml up -d --pull never --remove-orphans
 
 echo "🔄 Reloading Caddy config..."
 # Retried: a freshly recreated Caddy may not have its admin API up yet.
@@ -39,16 +49,16 @@ echo "⏳ Waiting for services to be ready..."
 sleep 15
 
 echo "📊 Container Status:"
-docker-compose -f docker-compose.yml ps
+docker-compose --env-file "$ENV_FILE" -f docker-compose.yml ps
 
 echo ""
 echo "📝 Recent Logs:"
 echo "=== Web Container ==="
-docker-compose -f docker-compose.yml logs --tail=20 web
+docker-compose --env-file "$ENV_FILE" -f docker-compose.yml logs --tail=20 web
 
 echo ""
 echo "=== Caddy Container ==="
-docker-compose -f docker-compose.yml logs --tail=20 caddy
+docker-compose --env-file "$ENV_FILE" -f docker-compose.yml logs --tail=20 caddy
 
 echo ""
 echo "✅ Deployment complete!"
@@ -61,4 +71,4 @@ echo "2. Test the admin panel"
 echo "3. Test Telegram bot webhook"
 echo ""
 echo "🔍 Monitor logs with:"
-echo "docker-compose -f docker-compose.yml logs -f"
+echo "docker-compose --env-file \"$ENV_FILE\" -f docker-compose.yml logs -f"

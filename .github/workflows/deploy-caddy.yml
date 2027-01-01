@@ -113,6 +113,46 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
 
+      # Before the first SSH step, so a missing or weak secret stops the deploy
+      # while the server is untouched.
+      # YER-239: secrets reach the script via env (not ${{ }} in the script),
+      # each value is single-quoted so '#', '$' and spaces stay literal for
+      # docker-compose, and the file is 0600 on the runner and on the server.
+      - name: Create .env file from secrets
+        env:
+          SECRET_KEY: ${{ secrets.DJANGO_SECRET_KEY }}
+          DEBUG: "False"
+          ALLOWED_HOSTS: ${{ secrets.ALLOWED_HOSTS }}
+          CSRF_TRUSTED_ORIGINS: ${{ secrets.CSRF_TRUSTED_ORIGINS }}
+          DATABASE_URL: sqlite:////app/data/db.sqlite3
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_WEBHOOK_URL: ${{ secrets.TELEGRAM_WEBHOOK_URL }}
+          DJANGO_SUPERUSER_USERNAME: ${{ secrets.DJANGO_SUPERUSER_USERNAME }}
+          DJANGO_SUPERUSER_EMAIL: ${{ secrets.DJANGO_SUPERUSER_EMAIL }}
+          DJANGO_SUPERUSER_PASSWORD: ${{ secrets.DJANGO_SUPERUSER_PASSWORD }}
+          DOCKER_REGISTRY: ${{ env.REGISTRY }}
+          DOCKER_IMAGE_NAME: ${{ env.IMAGE_NAME }}
+          # Immutable tag of this commit, so .env names the exact release and an
+          # earlier one can be put back (docs/DEPLOYMENT.md, Rollback Procedures).
+          IMAGE_TAG: ${{ github.sha }}
+          DOMAIN: habitreward.org
+          LOG_LEVEL: INFO
+          SUPPORTED_LANGUAGES: en,ru,kk
+          STREAK_REDUCTION_RATE: "2.0"
+          MIN_NO_REWARD_PROBABILITY: "10.0"
+          API_SECRET_KEY: ${{ secrets.API_SECRET_KEY }}
+          # Exact browser origins allowed to call the API, comma-separated.
+          API_CORS_ORIGINS: https://habitreward.org
+          # Optional repository variables; unset ones use the docker-compose.yml default.
+          AUTH_RATE_LIMIT: ${{ vars.AUTH_RATE_LIMIT }}
+          AUTH_STATUS_RATE_LIMIT: ${{ vars.AUTH_STATUS_RATE_LIMIT }}
+          DASHBOARD_ACTION_RATE_LIMIT: ${{ vars.DASHBOARD_ACTION_RATE_LIMIT }}
+          WEBSOCKET_CONNECTION_RATE_LIMIT: ${{ vars.WEBSOCKET_CONNECTION_RATE_LIMIT }}
+          WEBSOCKET_CONNECTION_RATE_WINDOW: ${{ vars.WEBSOCKET_CONNECTION_RATE_WINDOW }}
+          WEBSOCKET_MESSAGE_RATE_LIMIT: ${{ vars.WEBSOCKET_MESSAGE_RATE_LIMIT }}
+          WEBSOCKET_MESSAGE_RATE_WINDOW: ${{ vars.WEBSOCKET_MESSAGE_RATE_WINDOW }}
+        run: python3 scripts/write_env_file.py .env
+
       - name: Install SSH key
         uses: webfactory/ssh-agent@e83874834305fe9a4a2997156cb26c5de65a8555  # v0.10.0
         with:
@@ -143,33 +183,6 @@ jobs:
         run: |
           tar czf - -C deployment . | ssh ${{ secrets.SSH_USER }}@${{ secrets.SERVER_HOST }} \
             "cd ${{ secrets.DEPLOY_PATH }} && tar xzf -"
-
-      # YER-239: secrets reach the script via env (not ${{ }} in the script),
-      # each value is single-quoted so '#', '$' and spaces stay literal for
-      # docker-compose, and the file is 0600 on the runner and on the server.
-      - name: Create .env file from secrets
-        env:
-          SECRET_KEY: ${{ secrets.DJANGO_SECRET_KEY }}
-          DEBUG: "False"
-          ALLOWED_HOSTS: ${{ secrets.ALLOWED_HOSTS }}
-          CSRF_TRUSTED_ORIGINS: ${{ secrets.CSRF_TRUSTED_ORIGINS }}
-          DATABASE_URL: sqlite:////app/data/db.sqlite3
-          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          TELEGRAM_WEBHOOK_URL: ${{ secrets.TELEGRAM_WEBHOOK_URL }}
-          DJANGO_SUPERUSER_USERNAME: ${{ secrets.DJANGO_SUPERUSER_USERNAME }}
-          DJANGO_SUPERUSER_EMAIL: ${{ secrets.DJANGO_SUPERUSER_EMAIL }}
-          DJANGO_SUPERUSER_PASSWORD: ${{ secrets.DJANGO_SUPERUSER_PASSWORD }}
-          DOCKER_REGISTRY: ${{ env.REGISTRY }}
-          DOCKER_IMAGE_NAME: ${{ env.IMAGE_NAME }}
-          # Immutable tag of this commit, so .env names the exact release and an
-          # earlier one can be put back (docs/DEPLOYMENT.md, Rollback Procedures).
-          IMAGE_TAG: ${{ github.sha }}
-          DOMAIN: habitreward.org
-          LOG_LEVEL: INFO
-          SUPPORTED_LANGUAGES: en,ru,kk
-          STREAK_REDUCTION_RATE: "2.0"
-          MIN_NO_REWARD_PROBABILITY: "10.0"
-        run: python3 scripts/write_env_file.py .env
 
       # Written under umask 077 to a temp name, then renamed: the file is never
       # readable by others, and a pre-existing 0644 .env is replaced, not reused.

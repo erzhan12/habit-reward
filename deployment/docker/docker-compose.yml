@@ -42,6 +42,20 @@ services:
       STREAK_REDUCTION_RATE: ${STREAK_REDUCTION_RATE:-2.0}
       MIN_NO_REWARD_PROBABILITY: ${MIN_NO_REWARD_PROBABILITY:-10.0}
 
+      # REST API. Required: the app does not start without a strong key. Not
+      # ${API_SECRET_KEY:?}, which would also break `ps`, `logs` and Caddy commands.
+      API_SECRET_KEY: ${API_SECRET_KEY}
+      API_CORS_ORIGINS: ${API_CORS_ORIGINS:-}
+
+      # Optional: rate limits. Defaults are the ones in settings.py.
+      AUTH_RATE_LIMIT: ${AUTH_RATE_LIMIT:-10/m}
+      AUTH_STATUS_RATE_LIMIT: ${AUTH_STATUS_RATE_LIMIT:-30/m}
+      DASHBOARD_ACTION_RATE_LIMIT: ${DASHBOARD_ACTION_RATE_LIMIT:-60/m}
+      WEBSOCKET_CONNECTION_RATE_LIMIT: ${WEBSOCKET_CONNECTION_RATE_LIMIT:-10}
+      WEBSOCKET_CONNECTION_RATE_WINDOW: ${WEBSOCKET_CONNECTION_RATE_WINDOW:-60}
+      WEBSOCKET_MESSAGE_RATE_LIMIT: ${WEBSOCKET_MESSAGE_RATE_LIMIT:-10}
+      WEBSOCKET_MESSAGE_RATE_WINDOW: ${WEBSOCKET_MESSAGE_RATE_WINDOW:-60}
+
     volumes:
       # Persist SQLite database (bind mount for easy access)
       - ./data:/app/data
