@@ -366,6 +366,9 @@ CACHES = {
     'default': {
         'BACKEND': 'src.utils.atomic_file_cache.AtomicFileBasedCache',
         'LOCATION': str(_DJANGO_CACHE_DIR),
+        # At the limit Django deletes a random third of the files, live rate-limit
+        # counters and pending logins included. The default of 300 is easy to reach.
+        'OPTIONS': {'MAX_ENTRIES': 5000},
     }
 }
 
