@@ -100,6 +100,12 @@ await maybe_await(audit_log_service.log_error(user_id=user.id, error_message=str
 
 **Admin**: `/admin/core/botauditlog/` (read-only). **Retention**: 90 days (`cleanup_audit_logs` command).
 
+## JobQueue and unhandled errors (issue #211)
+
+- Build every `Application` with `.job_queue(IsolatedJobQueue())` (`src/bot/job_queue.py`). In webhook mode the scheduler starts inside a request that Django runs through `async_to_sync`; with PTB's own `JobQueue` a job inherits that request's finished executor and every `sync_to_async` call in it fails with `CurrentThreadExecutor already quit or is broken`. Do not work around it with `thread_sensitive=False`.
+- `register_error_handler` (`src/bot/error_handler.py`) is called in both start modes (`webhook_handler.py`, `main.py`). It logs the job name or the update and user ids, never the message text.
+- Test a job through a real webhook request, not only by calling its function: `tests/test_webhook_job_context.py`.
+
 ## Habit flows
 
 **Bot UI Flow**: name → weight → grace days (0-3) → exempt days (None/Weekends/Custom) → confirm. Editing adds an API notification step (Yes/No/Skip) before confirm.
