@@ -15,6 +15,7 @@ import logging
 from telegram import Update
 from telegram.ext import Application, CommandHandler
 
+from src.bot.error_handler import register_error_handler
 from src.bot.handlers.backdate_handler import backdate_conversation
 from src.bot.handlers.command_handlers import help_command, start_command
 from src.bot.handlers.habit_done_handler import habit_done_conversation
@@ -36,6 +37,7 @@ from src.bot.handlers.reward_handlers import (
 )
 from src.bot.handlers.settings_handler import settings_conversation
 from src.bot.handlers.streak_handler import streaks_command
+from src.bot.job_queue import IsolatedJobQueue
 from src.bot.message_utils import cancel_pending_deletions
 from src.utils.logging import setup_logging
 
@@ -69,6 +71,7 @@ def main():
     application = (
         Application.builder()
         .token(settings.TELEGRAM_BOT_TOKEN)
+        .job_queue(IsolatedJobQueue())
         .post_shutdown(_cancel_pending_message_deletions)
         .build()
     )
@@ -110,6 +113,8 @@ def main():
     # This ensures conversation handlers take precedence when active
     for handler in get_menu_handlers():
         application.add_handler(handler, group=1)
+
+    register_error_handler(application)
 
     # Streak freeze burn job (feature 0048); the JobQueue starts with run_polling.
     from src.bot.freeze_scheduler import register_freeze_jobs

@@ -5,7 +5,7 @@ users in different timezones see their own local date.
 """
 
 import asyncio
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 from unittest.mock import patch
 
 import pytest
@@ -13,6 +13,7 @@ from asgiref.sync import sync_to_async
 
 from src.core.models import Habit, HabitFreezeEvent, HabitLog, User
 from src.services.freeze_service import FreezeService
+from src.services.habit_service import HabitService
 
 MON = date(2026, 11, 16)
 
@@ -233,3 +234,44 @@ async def test_habit_deleted_mid_sweep_is_skipped_and_earlier_spends_kept():
     with today_by_tz({"UTC": d(2)}), patch.object(fs_module, "run_in_transaction", side_effect=delete_second):
         spends = await FreezeService().burn_due_freezes()
     assert [s.habit_id for s in spends] == [h1.id]
+
+
+@pytest.mark.asyncio
+async def test_first_run_after_an_outage_settles_only_what_is_still_open():
+    """Issue #211: the job failed for days while completions kept settling their own gaps."""
+    def _prep():
+        u = _user()
+        saved = _habit(u, name="Saved", earned_on=d(3))     # missed yesterday only
+        _log(u, saved, d(3))
+        broken = _habit(u, name="Broken", earned_on=d(0))   # missed d(1)..d(4)
+        _log(u, broken, d(0))
+        caught_up = _habit(u, name="Caught up", earned_on=d(0))
+        _log(u, caught_up, d(0))
+        Habit.objects.filter(pk=caught_up.pk).update(
+            created_at=datetime.combine(d(-30), datetime.min.time(), tzinfo=timezone.utc)
+        )
+        return u, saved, broken, caught_up
+
+    u, saved, broken, caught_up = await S(_prep)()
+    # During the outage the user completed "Caught up" on d(2): the completion spent the
+    # freeze for d(1) itself. They completed it again on d(3) and d(4).
+    for day in (2, 3, 4):
+        with patch("src.services.habit_service.get_user_today", return_value=d(day)), \
+             patch("src.services.freeze_service.random.random", return_value=0.99):
+            await HabitService().process_habit_completion(
+                u.telegram_id, "Caught up", target_date=None, user_timezone="UTC"
+            )
+    assert await S(_spent)(caught_up) == [(d(1), None)]
+
+    with today_by_tz({"UTC": d(5)}):
+        first = await FreezeService().burn_due_freezes()
+        second = await FreezeService().burn_due_freezes()
+
+    assert [(s.habit_id, s.covered_date, s.notify) for s in first] == [
+        (saved.id, d(4), True),
+        (broken.id, d(1), False),  # the streak is lost anyway: no "complete today" notice
+    ]
+    assert second == []
+    assert await S(_spent)(saved) == [(d(4), None)]
+    assert await S(_spent)(broken) == [(d(1), None)]
+    assert await S(_spent)(caught_up) == [(d(1), None)]

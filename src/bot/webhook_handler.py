@@ -9,6 +9,8 @@ from django.views.decorators.csrf import csrf_exempt
 from telegram import Update
 from telegram.ext import Application, PicklePersistence
 
+from src.bot.error_handler import register_error_handler
+from src.bot.job_queue import IsolatedJobQueue
 from src.bot.message_utils import cancel_pending_deletions
 
 logger = logging.getLogger(__name__)
@@ -29,6 +31,7 @@ application = (
     Application.builder()
     .token(settings.TELEGRAM_BOT_TOKEN)
     .persistence(persistence)
+    .job_queue(IsolatedJobQueue())
     .post_shutdown(_cancel_pending_message_deletions)
     .build()
 )
@@ -118,6 +121,8 @@ def setup_handlers_sync():
 
     # Add as lowest priority (catches what others miss)
     application.add_handler(CallbackQueryHandler(debug_all_callbacks), group=999)
+
+    register_error_handler(application)
 
     logger.info("✅ All Telegram handlers registered")
 
